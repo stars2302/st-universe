@@ -44,7 +44,7 @@ aside{background:var(--side); border-right:1px solid var(--line); position:stick
 .sub a{display:flex; gap:8px; align-items:baseline; padding:4px 10px; border-radius:6px; color:var(--muted); text-decoration:none; font-size:13.5px}
 .sub a b{font-family:var(--mono); font-weight:500; font-size:12.5px; color:var(--fg)}
 .sub a:hover{background:var(--surface); color:var(--fg)}
-.menu a[aria-current="page"]{background:var(--accent); color:#fff}
+.menu a[aria-current="page"], .menu a[aria-current="page"]:hover, .menu a.top[aria-current="page"]:hover{background:var(--accent); color:#fff; cursor:default}
 .menu a[aria-current="page"] b{color:#fff}
 .side-foot{margin-top:auto; font-size:12px; color:var(--muted)}
 main{min-width:0; padding-block:30px 64px; padding-left:clamp(16px,4vw,48px); padding-right:max(16px, env(safe-area-inset-right, 0px))}
@@ -66,13 +66,27 @@ h2{font-family:var(--display); font-weight:400; font-size:22px; margin:0}
 table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:560px}
 th,td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top}
 th{color:var(--muted); font-weight:600; font-size:12.5px}
-.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px}
+.grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+@media (max-width: 1000px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width: 560px){ .grid{grid-template-columns:minmax(0,1fr)} }
+.crumbs{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; color:var(--muted); margin:0; padding:0; list-style:none}
+.crumbs li{display:flex; align-items:center; gap:6px}
+.crumbs li + li::before{content:'›'; color:var(--muted)}
+.crumbs a{color:var(--muted); text-decoration:none}
+.crumbs a:hover{color:var(--accent); text-decoration:underline}
+.crumbs [aria-current]{color:var(--fg); font-weight:600}
+.stage{display:flex; flex-direction:column; gap:10px; min-width:0}
+.stage-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 12px}
+.stage-head .hint{color:var(--muted); font-size:13px}
+.stage-head .btn{margin-left:auto}
+.stage iframe{width:100%; height:clamp(420px, 72vh, 800px); border:1px solid var(--line); border-radius:12px; background:#fff; display:block}
+@media (max-width: 560px){ .stage iframe{height:62vh} }
 .card{all:unset; box-sizing:border-box; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; min-width:0; transition:transform .15s, border-color .15s}
 .card:hover{border-color:var(--accent); transform:translateY(-2px)}
 .card:focus-visible, .menu a:focus-visible, .menu summary:focus-visible, .btn:focus-visible, .chip:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
-.thumb{aspect-ratio:3/2; max-width:100%; background:var(--accent-soft); display:grid; place-items:center; overflow:hidden}
-.thumb img{width:100%; height:100%; object-fit:cover; object-position:top}
-.thumb.fit img{object-fit:contain; padding:10px; box-sizing:border-box; image-rendering:pixelated}
+.thumb{height:210px; max-width:100%; background:var(--accent-soft); display:grid; place-items:center; overflow:hidden}
+.thumb img{width:100%; height:100%; object-fit:cover; object-position:20% 15%}
+.thumb.fit img{object-fit:contain; padding:8px; box-sizing:border-box; image-rendering:pixelated}
 .thumb .ph{font-family:var(--mono); color:var(--accent); font-size:20px}
 .meta{padding:12px 14px 14px; display:flex; flex-direction:column; gap:4px; min-width:0}
 .row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
@@ -83,8 +97,9 @@ th{color:var(--muted); font-weight:600; font-size:12.5px}
 .chips{display:flex; flex-wrap:wrap; gap:6px}
 .chip{font:inherit; font-size:12.5px; border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:999px; padding:3px 10px; cursor:pointer; text-decoration:none}
 .chip:hover{border-color:var(--accent)}
-.member{display:grid; grid-template-columns:minmax(0,180px) minmax(0,1fr); gap:20px; align-items:start}
+.member{display:grid; grid-template-columns:minmax(0,180px) minmax(0,1fr); gap:20px; align-items:stretch}
 .member .portrait{background:var(--accent-soft); border-radius:12px; aspect-ratio:3/4; display:grid; place-items:center; max-width:100%}
+.member .block{justify-content:space-between}
 .member .portrait img{max-width:80%; max-height:90%}
 .kv{display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px}
 .kv dt{color:var(--muted)} .kv dd{margin:0}
@@ -109,7 +124,7 @@ th{color:var(--muted); font-weight:600; font-size:12.5px}
   body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:25; background:var(--side)}
   .brand-row{display:flex; align-items:center; gap:10px}
   .menu-toggle{display:inline-flex; margin-left:auto}
-  aside:not(.open) .menu, aside:not(.open) .side-foot{display:none}
+  aside:not(.open) .menu{display:none}
   aside.open{max-height:80vh; overflow-y:auto}
   main{padding-left:max(16px, env(safe-area-inset-left, 0px))}
   .member{grid-template-columns:minmax(0,1fr)}
@@ -125,7 +140,6 @@ th{color:var(--muted); font-weight:600; font-size:12.5px}
       <button class="btn menu-toggle" id="mt" type="button" aria-expanded="false" aria-controls="side">메뉴</button>
     </div>
     <ul class="menu" id="menu"></ul>
-    <div class="side-foot" id="sidefoot"></div>
   </aside>
   <main><div class="content" id="view"></div></main>
 </div>
@@ -167,9 +181,10 @@ const OVERVIEW = {
 /* ---------- 메뉴 ---------- */
 const latestProto = D.proto[0].items[0];
 const MENU = [
+  {id:'home', label:'홈'},
   {id:'overview', label:'개요'},
   {label:'프로토타입', sub:D.proto.map(g => ({id:'proto-'+g.id, b:g.id, label:g.name}))},
-  {label:'팀원 캐릭터', sub:[{id:'chars', label:'전체 보기'}, {id:'motion', label:'v3 모션 보기'}].concat(D.chars.map(c => ({id:'char-'+c.id, label:c.name+' · '+c.animal}))).concat(D.extras && D.extras.length ? [{id:'extras', label:'추가 캐릭터 후보'}] : [])},
+  {label:'팀원 캐릭터', sub:[{id:'chars', label:'전체 보기'}].concat(D.chars.map(c => ({id:'char-'+c.id, label:c.name+' · '+c.animal}))).concat(D.extras && D.extras.length ? [{id:'extras', label:'추가 캐릭터 후보'}] : []).concat([{id:'motion', label:'v3 모션 보기'}])},
   {label:'에셋', sub:D.assets.map((s,i) => ({id:'asset-'+i, label:s.title}))},
   {id:'refs', label:'참고 자료'}
 ];
@@ -188,12 +203,28 @@ const card = (o) => `<button class="card" type="button" data-open="${o.html||''}
   <div class="meta"><div class="row">${o.ver?`<span class="ver">v${esc(o.ver)}</span>`:''}${o.latest?'<span class="badge">최신</span>':''}</div>
   <div class="name">${esc(o.name)}</div>${o.desc?`<p class="desc">${esc(o.desc)}</p>`:''}${o.extra||''}</div></button>`;
 
+/* 브레드크럼: crumbs(['팀원 캐릭터','#chars'], ['서영']) → 홈 › 팀원 캐릭터 › 서영 */
+const crumbs = (...parts) => `<nav aria-label="현재 위치"><ol class="crumbs"><li><a href="#home">홈</a></li>${parts.map((p,i) =>
+  i === parts.length-1 ? `<li><span aria-current="page">${esc(p[0])}</span></li>`
+  : p[1] ? `<li><a href="${p[1]}">${esc(p[0])}</a></li>` : `<li>${esc(p[0])}</li>`).join('')}</ol></nav>`;
+/* 바로 움직여 보는 실행 창 */
+const stage = (it, label) => `<section class="stage">
+  <div class="stage-head"><h2>${esc(label)}</h2><span class="hint">맵을 한 번 누른 뒤 방향키·WASD로 움직이고 E로 앉아요</span>
+  <a class="btn" href="${it.html}" target="_blank" rel="noopener">새 탭에서 열기</a></div>
+  <iframe src="${it.html}" title="v${esc(it.ver)} ${esc(it.name)}" loading="lazy"></iframe></section>`;
+
 const VIEWS = {
+  home(){
+    const g = D.proto[0];
+    return `<h1>ST유니버스</h1>
+    <p class="lead">지금 최신 프로토타입은 <b>v${esc(latestProto.ver)} · ${esc(latestProto.name)}</b>이에요. ${esc(latestProto.desc)}</p>
+    ${stage(latestProto, `최신 v${latestProto.ver} 해 보기`)}
+    <div class="row"><a class="btn primary" href="#proto-${g.id}">${g.id} 버전 기록 보기</a><a class="btn" href="#overview">프로젝트 개요</a><a class="btn" href="#chars">팀원 캐릭터</a></div>`;
+  },
   overview(){
     const nProto = D.proto.reduce((n,g)=>n+g.items.length,0);
-    return `<div class="eyebrow">개요</div><h1>ST유니버스</h1>
+    return `${crumbs(['개요'])}<h1>ST유니버스 개요</h1>
     <p class="lead">팀 사무실 미니맵 프로젝트의 기획, 프로토타입 ${nProto}개 버전, 팀원 캐릭터 ${D.chars.length}명, 에셋을 한곳에 모았어요. 지금 기준 버전은 <b>v${esc(latestProto.ver)}</b>예요.</p>
-    <div class="row"><a class="btn primary" href="#proto-${D.proto[0].id}">최신 프로토타입 보기</a><button class="btn" type="button" data-open="${latestProto.html}" data-title="v${esc(latestProto.ver)} · ${esc(latestProto.name)}">v${esc(latestProto.ver)} 바로 열기</button></div>
     <div class="cols">
       <section class="block"><h2>목적</h2>${OVERVIEW.purpose.map(p=>`<p>${esc(p)}</p>`).join('')}</section>
       <section class="block"><h2>기본 기능</h2><ul>${OVERVIEW.basics.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></section>
@@ -209,50 +240,52 @@ const VIEWS = {
   },
   proto(gid){
     const g = D.proto.find(x=>x.id===gid) || D.proto[0];
-    return `<div class="eyebrow">프로토타입</div><h1>${g.id} · ${esc(g.name)}</h1>
-    <p class="lead">${g.items.length}개 버전 · 최신 v${esc(g.items[0].ver)}. 카드를 누르면 그 버전을 바로 움직여 볼 수 있어요.</p>
+    const top = g.items[0];
+    return `${crumbs(['프로토타입'], [`${g.id} · ${g.name}`])}<h1>${g.id} · ${esc(g.name)}</h1>
+    <p class="lead">${g.items.length}개 버전 · 최신 v${esc(top.ver)} · ${esc(top.name)}</p>
+    ${stage(top, `최신 v${top.ver} 해 보기`)}
+    <h2>모든 버전</h2>
     <div class="grid">${g.items.map((it,i)=>card({html:it.html, img:it.img, ph:'v'+it.ver, ver:it.ver, latest:i===0, name:it.name, desc:it.desc, title:`v${it.ver} · ${it.name}`})).join('')}</div>`;
   },
   chars(){
-    return `<div class="eyebrow">팀원 캐릭터</div><h1>팀원 ${D.chars.length}명</h1>
+    return `${crumbs(['팀원 캐릭터'])}<h1>팀원 ${D.chars.length}명</h1>
     <p class="lead">그림은 최신 v3.0.0이에요. 팀원을 누르면 예전 버전과 디자인 후보를 볼 수 있어요.</p>
-    <div class="row"><a class="btn primary" href="#motion">v3 모션 11가지 보기</a></div>
     <div class="grid">${D.chars.map(c=>`<a class="card" href="#char-${c.id}">
       <div class="thumb fit"><img src="${c.v3img}" alt="${esc(c.name)} 캐릭터" loading="lazy"></div>
       <div class="meta"><div class="row"><span class="ver">v3.0.0</span>${c.role?`<span class="badge">${esc(c.role)}</span>`:''}</div>
-      <div class="name">${esc(c.name)} · ${esc(c.animal)}</div><p class="desc">${esc(c.acc==='-'?'액세서리 없음':c.acc)} · 버전 ${c.versions.length+1}개</p></div></a>`).join('')}</div>`;
+      <div class="name">${esc(c.name)} · ${esc(c.animal)}</div><p class="desc">${esc(c.acc==='-'?'액세서리 없음':c.acc)} · 버전 ${c.versions.length+1}개</p></div></a>`).join('')}</div>
+    <div class="row"><a class="btn primary" href="#motion">v3 모션 11가지 보기</a></div>`;
   },
   motion(){
-    return `<div class="eyebrow">팀원 캐릭터</div><h1>v3 모션 보기</h1>
+    return `${crumbs(['팀원 캐릭터','#chars'], ['v3 모션 보기'])}<h1>v3 모션 보기</h1>
     <p class="lead">원활 · 보통 · 바쁨부터 졸기 · 좋아요까지, 팀원 캐릭터 v3.0.0의 11가지 모션이에요. 위쪽에서 팀원을 고르세요.</p>
     <iframe src="${D.motion}" title="v3 모션" style="width:100%;height:min(1100px,150vh);border:1px solid var(--line);border-radius:12px;background:var(--surface)"></iframe>`;
   },
   char(cid){
     const c = D.chars.find(x=>x.id===cid); if(!c) return VIEWS.chars();
-    return `<div class="eyebrow">팀원 캐릭터</div><h1>${esc(c.name)} · ${esc(c.animal)}</h1>
+    return `${crumbs(['팀원 캐릭터','#chars'], [c.name])}<h1>${esc(c.name)} · ${esc(c.animal)}</h1>
     <div class="member"><div class="portrait"><img src="${c.v3img}" alt="${esc(c.name)} v3.0.0"></div>
       <section class="block"><dl class="kv"><dt>동물</dt><dd>${esc(c.animal)}</dd><dt>액세서리</dt><dd>${esc(c.acc)}</dd>${c.role?`<dt>역할</dt><dd>${esc(c.role)}</dd>`:''}<dt>최신 버전</dt><dd>v3.0.0</dd></dl>
-        <div class="row"><button class="btn primary" type="button" data-open="${D.motion}#${c.id}" data-title="${esc(c.name)} · v3.0.0 모션">v3 모션 보기</button>
-        <a class="btn" href="${c.notion}" target="_blank" rel="noopener">노션 카드</a></div></section></div>
+        <div class="row"><button class="btn primary" type="button" data-open="${D.motion}#${c.id}" data-title="${esc(c.name)} · v3.0.0 모션">v3 모션 보기</button></div></section></div>
     <h2>예전 버전</h2>
     <div class="grid">${c.versions.map(v=>card({html:v.html, img:v.img, fit:true, ph:'v'+v.ver, ver:v.ver, name:v.label.replace(/_/g,' '), desc:v.desc, title:`${c.name} · ${v.label} v${v.ver}`})).join('') || '<p class="lead">저장된 예전 버전이 없어요.</p>'}</div>
     ${c.cands.length?`<h2>디자인 후보</h2><div class="grid">${c.cands.map(k=>card({full:k.img, img:k.img, fit:true, name:k.name, title:`${c.name} · ${k.name}`})).join('')}</div>`:''}`;
   },
   extras(){
-    return `<div class="eyebrow">팀원 캐릭터</div><h1>추가 캐릭터 후보</h1>
+    return `${crumbs(['팀원 캐릭터','#chars'], ['추가 캐릭터 후보'])}<h1>추가 캐릭터 후보</h1>
     <p class="lead">새 팀원이나 추가 캐릭터로 쓸 수 있게 만들어 둔 동물이에요. 누르면 모션을 볼 수 있어요.</p>
     <div class="grid">${(D.extras||[]).map(x=>card({html:x.html, img:x.img, fit:true, ver:x.ver, name:x.name, title:`${x.name} v${x.ver}`})).join('')}</div>`;
   },
   asset(i){
     const s = D.assets[+i] || D.assets[0];
-    return `<div class="eyebrow">에셋</div><h1>${esc(s.title)}</h1><p class="lead">${esc(s.desc)}</p>
+    return `${crumbs(['에셋'], [s.title])}<h1>${esc(s.title)}</h1><p class="lead">${esc(s.desc)}</p>
     <div class="grid">${s.items.map(it=>{ const v = it.versions[0];
       const extra = (it.versions.length>1?`<div class="chips">${it.versions.map(x=>`<span class="chip" role="button" tabindex="0" data-img="${x.img}" data-title="${esc(it.name)} v${x.ver}">v${x.ver}</span>`).join('')}</div>`:'')
         + (it.types.length?`<div class="chips">${it.types.map(t=>`<span class="chip" role="button" tabindex="0" data-open="${t.html}" data-title="${esc(t.name)} 모션">${esc(t.name)}</span>`).join('')}</div>`:'');
       return card({full:v.img, img:v.img, fit:true, ver:v.ver, latest:it.versions.length>1, name:it.name, title:`${it.name} v${v.ver}`, extra}); }).join('')}</div>`;
   },
   refs(){
-    return `<div class="eyebrow">참고 자료</div><h1>참고 자료</h1>
+    return `${crumbs(['참고 자료'])}<h1>참고 자료</h1>
     <section class="block"><h2>참고 링크</h2><div class="links">${D.refs.map(r=>`<a href="${r.url}" target="_blank" rel="noopener"><b>${esc(r.name)}</b><span>${esc(r.kind)}</span></a>`).join('')}</div></section>
     <section class="block"><h2>캐릭터 참고 이미지</h2><p style="color:var(--muted)">원본 이미지는 노션에 있어요. 누르면 노션에서 열려요.</p>
       <div class="links">${D.refimgs.map(r=>`<a href="${r.url}" target="_blank" rel="noopener"><b>${esc(r.name)}</b><span>노션</span></a>`).join('')}</div></section>
@@ -261,14 +294,15 @@ const VIEWS = {
 };
 
 function route(){
-  const h = location.hash.slice(1) || 'overview';
+  const raw = location.hash.slice(1);
+  const h = (VIEWS[raw] && !['proto','char','asset'].includes(raw)) || /^(proto|char|asset)-/.test(raw) ? raw : 'home';
   let html;
   if (h.startsWith('proto-')) html = VIEWS.proto(h.slice(6));
   else if (h.startsWith('char-')) html = VIEWS.char(h.slice(5));
   else if (h.startsWith('asset-')) html = VIEWS.asset(h.slice(6));
-  else html = (VIEWS[h] || VIEWS.overview)();
+  else html = VIEWS[h]();
   $('#view').innerHTML = html;
-  $('#menu').innerHTML = menuHtml(VIEWS[h] || /^(proto|char|asset)-/.test(h) ? h : 'overview');
+  $('#menu').innerHTML = menuHtml(h);
   $('#side').classList.remove('open'); $('#mt').setAttribute('aria-expanded','false');
   window.scrollTo(0,0);
 }
@@ -295,7 +329,6 @@ document.addEventListener('keydown', e => {
 });
 $('#vclose').addEventListener('click', closeViewer);
 $('#mt').addEventListener('click', () => { const o = $('#side').classList.toggle('open'); $('#mt').setAttribute('aria-expanded', o); });
-$('#sidefoot').textContent = '파일 이름은 영문이에요. 한글 이름표는 README.md에 있어요.';
 window.addEventListener('hashchange', route);
 route();
 </script>
