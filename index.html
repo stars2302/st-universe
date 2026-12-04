@@ -234,7 +234,9 @@ const stage = (it) => `<figure class="stage">
 
 const VIEWS = {
   home(){
-    return `<iframe class="homeframe" src="${latestProto.html}" title="최신 프로토타입 v${esc(latestProto.ver)}"></iframe>`;
+    // 화면 전체를 채우면 맵이 창 크기에 맞춰 크게 확대되므로, 넓은 화면에서는 예전 실행 창과 같은 2배로 고정
+    const z = innerWidth > 820 ? '?zoom=2' : '';
+    return `<iframe class="homeframe" src="${latestProto.html}${z}" title="최신 프로토타입 v${esc(latestProto.ver)}"></iframe>`;
   },
   overview(){
     const nProto = D.proto.reduce((n,g)=>n+g.items.length,0);
