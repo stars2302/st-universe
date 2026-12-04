@@ -1,0 +1,435 @@
+<!doctype html>
+<title>퍼블 일정외 사무실 ver2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=Silkscreen&display=swap">
+<style>
+/* Layout: 상단 요약 한 줄 + 팀원 카드 그리드. 카드마다 작은 책상 무대에서 픽셀 동물이 업무를 봄 */
+:root{
+  --bg:#edf2ef; --card:#ffffff; --ink:#1f2a28; --muted:#5f6f6b; --line:#d5e0dc;
+  --floor:#e3dccf; --floor-edge:#cbbfa8; --accent:#2f7a68;
+  --easy:#2f9e5f; --mid:#d39a17; --busy:#d9472f; --off:#6b7fa8;
+  --f-display:"Jua","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --f-pixel:"Silkscreen","Noto Sans KR",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121817; --card:#1b2422; --ink:#e6efec; --muted:#9aaba6; --line:#2c3936;
+  --floor:#2e2a24; --floor-edge:#4a4236; --accent:#6cc3ad;
+  --easy:#4cc27f; --mid:#e8b33a; --busy:#f06a52; --off:#8ea2cc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121817; --card:#1b2422; --ink:#e6efec; --muted:#9aaba6; --line:#2c3936;
+  --floor:#2e2a24; --floor-edge:#4a4236; --accent:#6cc3ad;
+  --easy:#4cc27f; --mid:#e8b33a; --busy:#f06a52; --off:#8ea2cc; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:20px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,4vw,34px);margin:0;line-height:1.15;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+.proto{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.summary{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:12px 16px}
+.summary b{font-weight:700}
+.summary .who{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;border-radius:999px;padding:2px 10px;background:color-mix(in srgb,var(--easy) 16%,transparent);color:var(--ink)}
+.chip.none{background:transparent;color:var(--muted);padding-left:0}
+.legend{margin-left:auto;display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-head{display:flex;align-items:center;gap:8px;min-width:0}
+.name{font-family:var(--f-display);font-size:20px;border:1px solid transparent;background:transparent;color:var(--ink);
+  border-radius:8px;padding:2px 6px;margin-left:-6px;width:100%;min-width:0}
+.name:hover{border-color:var(--line)}
+.name:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.updated{font-size:12px;color:var(--muted);white-space:nowrap}
+.stage{position:relative;height:152px;border-radius:12px;overflow:hidden;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--st) 12%,var(--card)) 0 80%,var(--floor) 80% 100%);
+  box-shadow:inset 0 -3px 0 var(--floor-edge);transition:background .4s}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.bubble{position:absolute;top:6px;left:0;transform:translateX(-50%);background:var(--card);color:var(--ink);
+  border:2px solid var(--busy);border-radius:10px;padding:3px 9px;font-size:12.5px;font-weight:700;white-space:nowrap;
+  pointer-events:none;z-index:2}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:var(--card);
+  border-right:2px solid var(--busy);border-bottom:2px solid var(--busy);transform:translateX(-50%) rotate(45deg)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{font:inherit;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;
+  padding:7px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.seg button[aria-checked="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);font-weight:700}
+.seg button:focus-visible,.step:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.count-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.count-label{font-size:13px;color:var(--muted)}
+.count{font-family:var(--f-pixel);font-size:15px;font-variant-numeric:tabular-nums}
+.count.over{color:var(--busy)}
+.pips{display:flex;gap:3px}
+.pips span{width:10px;height:10px;border:1.5px solid var(--line);border-radius:2px}
+.pips span.on{background:var(--muted);border-color:var(--muted)}
+.pips.over span.on{background:var(--busy);border-color:var(--busy)}
+.demo{margin-left:auto;display:flex;align-items:center;gap:4px}
+.demo small{font-size:11px;color:var(--muted);margin-right:2px}
+.step{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.reset{font:inherit;font-size:12.5px;background:none;border:none;color:var(--accent);cursor:pointer;text-decoration:underline;padding:0}
+@media (prefers-reduced-motion: reduce){.stage{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>퍼블 일정외 사무실</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <span class="proto" id="proto"></span>
+  </header>
+
+  <section class="summary" aria-live="polite">
+    <span><b>지금 일정외 가져갈 수 있는 사람</b></span>
+    <span class="who" id="free-list"></span>
+    <span class="legend">
+      <span><i style="background:var(--easy)"></i>원활</span>
+      <span><i style="background:var(--mid)"></i>중간</span>
+      <span><i style="background:var(--busy)"></i>바쁨</span>
+      <span><i style="background:var(--off)"></i>휴일</span>
+    </span>
+  </section>
+
+  <main class="grid" id="grid"></main>
+
+  <p class="note">상태는 본인이 직접 고르고, 오늘 일정외 개수는 나중에 노션에서 자동으로 들어옵니다. 지금은 +/− 버튼으로 흉내만 냅니다. 이 프로토타입에서 바꾼 내용은 내 브라우저에만 저장돼요. <button class="reset" id="reset">예시로 되돌리기</button></p>
+</div>
+
+<script>
+(function(){
+  const SCENE = 'motion';
+  const SCENE_INFO = {
+    motion:{sub:'ver2 · 책상에서 업무 보는 손 속도로 상태 표현', tag:'ver2 · 예시 데이터'},
+    env:   {sub:'ver3 · 책상 위 물건과 창밖 풍경으로 상태 표현', tag:'ver3 · 예시 데이터'}
+  };
+  document.getElementById('sub').textContent = SCENE_INFO[SCENE].sub;
+  document.getElementById('proto').textContent = SCENE_INFO[SCENE].tag;
+
+  const LIMIT = 5, P = 4;
+  const STATUS = {easy:{label:'원활'}, mid:{label:'중간'}, busy:{label:'바쁨'}, off:{label:'휴일'}};
+  const BASE_PAL = {o:'#3b2f2c', e:'#241b1b', p:'#f497a5', n:'#3b2f2c'};
+  const ANIMALS = {
+    cat:    {label:'고양이', pal:{b:'#f2a65a', l:'#ffe6c7', d:'#d9823a'},
+      ears:['..o........o..','.obo......obo.','.obbo....obbo.','.obbboooobbbo.']},
+    rabbit: {label:'토끼', pal:{b:'#ece6e0', l:'#ffffff', d:'#cfc6be'},
+      ears:['...oo....oo...','..obpo..opbo..','..obpo..opbo..','.oobboooobboo.']},
+    bear:   {label:'곰', pal:{b:'#a06b45', l:'#e2c09a', d:'#6e4529'},
+      ears:['..............','.oo........oo.','obdo......odbo','obbboooooobbbo']},
+    hamster:{label:'햄스터', pal:{b:'#f3c47a', l:'#fff3dc', d:'#d79c45'},
+      ears:['..............','..............','..oo......oo..','.obboooooobbo.']},
+    dog:    {label:'강아지', pal:{b:'#d7a46f', l:'#f7e6d0', d:'#8b5a36'},
+      ears:['..............','...oooooooo...','..obbbbbbbbo..','.odbbbbbbbbdo.'],
+      patch:{4:'.odbbbbbbbbdo.',5:'odbbbbbbbbbbdo',6:'odbebbbbbbebdo'}}
+  };
+  const BODY = ['.obbbbbbbbbbo.','obbbbbbbbbbbbo','obbebbbbbbebbo','obpbbbnnbbbpbo','obbbbbbbbbbbbo',
+                '.obbbbbbbbbbo.','.obllllllllbo.','.obbllllllbbo.'];
+
+  function mix(a, b, t){
+    const p = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+    const x = p(a), y = p(b);
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  }
+  let ctx;
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x*P, y*P, w*P, h*P); };
+
+  // ---------- shared pieces ----------
+  function drawChar(key, cx, y0, o){
+    const a = ANIMALS[key];
+    const rows = a.ears.concat(BODY);
+    if (a.patch) for (const i in a.patch) rows[i] = a.patch[i];
+    const pal = Object.assign({}, BASE_PAL, a.pal);
+    rows.forEach((row, r) => {
+      for (let i = 0; i < row.length; i++){
+        let ch = row[i]; if (ch === '.') continue;
+        if (o.closed && r === 6 && (i === 3 || i === 4 || i === 9 || i === 10)) ch = 'o';
+        let c = pal[ch] || pal.b;
+        if (o.tint) c = mix(c, '#e8402c', 0.22);
+        R(cx - 7 + i, y0 + r, 1, 1, c);
+      }
+    });
+  }
+  function drawDesk(cx, dy, rows){
+    R(cx - 22, dy, 44, 1, '#c79a6b');
+    R(cx - 22, dy + 1, 44, 1, '#9b6f45');
+    R(cx - 21, dy + 2, 2, rows - dy - 2, '#8a6240');
+    R(cx + 19, dy + 2, 2, rows - dy - 2, '#8a6240');
+  }
+  function drawKeyboard(cx, dy){
+    R(cx - 6, dy - 1, 12, 1, '#4f5961');
+    for (let i = 0; i < 5; i++) R(cx - 5 + i*2, dy - 1, 1, 1, '#8b969e');
+  }
+  function drawPaws(key, cx, dy, phase, tint){
+    let b = ANIMALS[key].pal.b, o = BASE_PAL.o;
+    if (tint) b = mix(b, '#e8402c', 0.22);
+    const paw = (x, up) => { const y = dy - 2 - (up ? 1 : 0); R(x, y, 3, 2, o); R(x + 1, y, 1, 1, b); };
+    paw(cx - 5, phase === 0);
+    paw(cx + 2, phase === 1);
+  }
+  function drawMonitor(x, y, on, scr, line, t, speed){
+    R(x, y, 12, 8, '#2d3436');
+    R(x + 1, y + 1, 10, 6, on ? scr : '#15191b');
+    if (on){
+      const k = speed ? Math.floor(t / speed) : 0;
+      for (let i = 0; i < 3; i++) R(x + 2, y + 2 + i*2, 2 + ((i*5 + k) % 7), 1, line);
+    }
+    R(x + 5, y + 8, 2, 1, '#2d3436');
+  }
+  function drawMug(x, dy, t, steam){
+    R(x, dy - 4, 4, 4, BASE_PAL.o); R(x + 1, dy - 4, 2, 3, '#f4f1ec'); R(x + 4, dy - 3, 1, 2, BASE_PAL.o);
+    if (steam){
+      const k = (t / 1400) % 1;
+      ctx.globalAlpha = 1 - k;
+      R(x + 1, dy - 6 - Math.floor(k*4), 1, 1, '#c9d3d6');
+      R(x + 2, dy - 8 - Math.floor(k*4), 1, 1, '#c9d3d6');
+      ctx.globalAlpha = 1;
+    }
+  }
+  function drawPapers(x, dy, n, messy, t){
+    for (let i = 0; i < n; i++){
+      const off = messy ? ((i * 7) % 3) - 1 : 0;
+      R(x + off, dy - 1 - i, 7, 1, i % 2 ? '#e4e0d8' : '#fbfaf7');
+    }
+  }
+  function drawSweat(cx, y0, t){
+    const ph = Math.floor(t / 180) % 2;
+    R(cx + 8, y0 + 5 + ph*2, 1, 2, '#5bb8f0');
+    R(cx - 9, y0 + 7 + (1 - ph)*2, 1, 2, '#5bb8f0');
+  }
+  function drawZ(cx, y0, t, color){
+    const k = reduce ? 0.4 : (t / 2400) % 1;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 1 - k*0.9;
+    ctx.font = (P*3.2) + 'px Silkscreen, monospace';
+    ctx.fillText('z', (cx + 6)*P, (y0 + 2)*P - k*16);
+    ctx.font = (P*2.4) + 'px Silkscreen, monospace';
+    ctx.fillText('z', (cx + 9)*P, (y0 - 1)*P - k*16);
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- ver2: 손 속도로 표현 ----------
+  function sceneMotion(v, t, cols, rows){
+    const s = v.m.status, cx = Math.floor(cols / 2), dy = rows - 8;
+    const typeMs = {easy:650, mid:200, busy:60, off:0}[s];
+    const phase = typeMs ? Math.floor(t / typeMs) % 2 : 2;
+    let y0 = dy - 11;
+    if (s === 'easy') y0 += Math.floor(t / 1100) % 2;
+    if (s === 'off') y0 += 1;
+    const jit = s === 'busy' ? Math.floor(t / 70) % 2 : 0;
+    drawChar(v.m.animal, cx + (jit ? 0 : 0), y0 - jit, {closed: s === 'off', tint: s === 'busy'});
+    drawDesk(cx, dy, rows);
+    drawKeyboard(cx, dy);
+    if (s !== 'off') drawPaws(v.m.animal, cx, dy, phase, s === 'busy');
+    const scr = {easy:'#cfeedd', mid:'#dfe7f5', busy:'#4a1f1f'}[s], line = {easy:'#3c9a6a', mid:'#4d6fb5', busy:'#ff8a7a'}[s];
+    drawMonitor(cx + 9, dy - 10, s !== 'off', scr, line, t, {easy:900, mid:300, busy:90}[s]);
+    if (s === 'easy') drawMug(cx - 17, dy, t, true);
+    if (s === 'mid') { drawPapers(cx - 20, dy, 3, false, t); drawMug(cx - 11, dy, t, false); }
+    if (s === 'busy'){
+      drawPapers(cx - 20, dy, 9, true, t);
+      drawSweat(cx, y0, t);
+      const k = (t / 900) % 1;
+      R(cx - 16 + Math.floor(k*10), dy - 12 - Math.floor(Math.sin(k*Math.PI)*6), 3, 2, '#fbfaf7');
+    }
+    if (s === 'easy'){
+      const k = (t / 2600) % 1;
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = '#2f9e5f';
+      ctx.font = (P*3) + 'px "Noto Sans KR", sans-serif';
+      ctx.fillText('♪', (cx + 7)*P, (y0 + 2)*P - k*18);
+      ctx.globalAlpha = 1;
+    }
+    if (s === 'off') drawZ(cx, y0, t, muted());
+  }
+
+  // ---------- ver3: 책상 위 물건과 창밖으로 표현 ----------
+  function sceneEnv(v, t, cols, rows){
+    const s = v.m.status, cx = Math.floor(cols / 2), dy = rows - 8;
+    const wx = cx - 21, wy = 3;
+    const sky = {easy:'#9ad7ff', mid:'#ffb98a', busy:'#1d2747', off:'#141b33'}[s];
+    R(wx, wy, 12, 9, '#7a5c43'); R(wx + 1, wy + 1, 10, 7, sky);
+    if (s === 'easy') R(wx + 7, wy + 2, 2, 2, '#ffd84a');
+    if (s === 'mid')  R(wx + 2, wy + 6, 3, 2, '#ff8a3d');
+    if (s === 'busy' || s === 'off'){
+      R(wx + 7, wy + 2, 2, 2, '#f5f1c8');
+      const tw = Math.floor(t / 600) % 2;
+      R(wx + 2, wy + 2, 1, 1, tw ? '#ffffff' : '#9aa4c8'); R(wx + 4, wy + 5, 1, 1, tw ? '#9aa4c8' : '#ffffff');
+    }
+    R(wx + 6, wy + 1, 1, 7, '#7a5c43'); R(wx + 1, wy + 4, 10, 1, '#7a5c43');
+
+    const typeMs = {easy:700, mid:220, busy:70, off:0}[s];
+    const phase = typeMs ? Math.floor(t / typeMs) % 2 : 2;
+    let y0 = dy - 11 + (s === 'off' ? 1 : 0);
+    drawChar(v.m.animal, cx, y0, {closed: s === 'off', tint: s === 'busy'});
+    if (s === 'off'){
+      R(cx - 8, y0 + 9, 16, 3, '#6d8fd6');
+      for (let i = 0; i < 8; i++) R(cx - 7 + i*2, y0 + 10, 1, 1, '#9fb6ea');
+    }
+    drawDesk(cx, dy, rows);
+    drawKeyboard(cx, dy);
+    if (s !== 'off') drawPaws(v.m.animal, cx, dy, phase, s === 'busy');
+
+    const scr = {easy:'#cfeedd', mid:'#dfe7f5', busy:'#4a1f1f'}[s], line = {easy:'#3c9a6a', mid:'#4d6fb5', busy:'#ff8a7a'}[s];
+    drawMonitor(cx + 9, dy - 10, s !== 'off', scr, line, t, {easy:1200, mid:400, busy:120}[s]);
+    if (s === 'busy') drawMonitor(cx + 9, dy - 19, true, scr, line, t + 500, 150);
+
+    if (s === 'easy'){
+      const sway = Math.floor(t / 900) % 2;
+      R(cx - 19, dy - 3, 4, 3, '#c56b4a');
+      R(cx - 18 + sway, dy - 6, 2, 3, '#4fae5d'); R(cx - 20, dy - 5, 2, 2, '#62c070'); R(cx - 15, dy - 5, 2, 2, '#62c070');
+      R(cx - 17, dy - 8 + sway, 1, 2, '#ff8fb1');
+      drawMug(cx - 13, dy, t, true);
+    }
+    if (s === 'mid'){
+      drawPapers(cx - 20, dy, 4, false, t);
+      drawMug(cx - 12, dy, t, true);
+    }
+    if (s === 'busy'){
+      drawPapers(cx - 20, dy, 14, true, t);
+      R(cx - 12, dy - 3, 2, 3, '#d84a3a'); R(cx - 12, dy - 3, 2, 1, '#c9ced1');
+      R(cx - 9, dy - 3, 2, 3, '#3a7bd8'); R(cx - 9, dy - 3, 2, 1, '#c9ced1');
+      drawSweat(cx, y0, t);
+    }
+    if (s === 'off') drawZ(cx, y0, t, muted());
+  }
+
+  const SCENES = {motion: sceneMotion, env: sceneEnv};
+  let mutedCache = null;
+  function muted(){ return mutedCache || (mutedCache = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#888'); }
+
+  // ---------- data ----------
+  const now = Date.now(), H = 3600e3;
+  const SEED = [
+    {id:'a', name:'퍼블 A', animal:'cat',     status:'mid',  count:3, updated:now - 2*H},
+    {id:'b', name:'퍼블 B', animal:'rabbit',  status:'easy', count:1, updated:now - 0.4*H},
+    {id:'c', name:'퍼블 C', animal:'bear',    status:'busy', count:6, updated:now - 4*H},
+    {id:'d', name:'퍼블 D', animal:'hamster', status:'off',  count:0, updated:now - 26*H},
+    {id:'e', name:'퍼블 E', animal:'dog',     status:'easy', count:5, updated:now - 0.8*H}
+  ];
+  const KEY = 'publ-office-' + SCENE + '-v1';
+  let team;
+  try { team = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!Array.isArray(team) || team.length !== 5) team = SEED.map(m => Object.assign({}, m));
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(team)); } catch(e) {} }
+
+  function ago(t){
+    const m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return '방금 수정';
+    if (m < 60) return m + '분 전 수정';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + '시간 전 수정';
+    return Math.floor(h / 24) + '일 전 수정';
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const grid = document.getElementById('grid');
+  const views = [];
+
+  function build(){
+    grid.innerHTML = ''; views.length = 0;
+    team.forEach(m => {
+      const el = document.createElement('article');
+      el.className = 'card';
+      el.innerHTML = `
+        <div class="card-head">
+          <input class="name" id="name-${m.id}" aria-label="이름" maxlength="12">
+          <span class="updated"></span>
+        </div>
+        <div class="stage"><canvas></canvas><div class="bubble" hidden>일정외 너무 많이 했어요! 쉬세요!!</div></div>
+        <div class="seg" role="radiogroup" aria-label="내 상태">
+          ${Object.keys(STATUS).map(k => `<button type="button" role="radio" data-s="${k}" id="st-${m.id}-${k}" style="--c:var(--${k})"><i></i>${STATUS[k].label}</button>`).join('')}
+        </div>
+        <div class="count-row">
+          <span class="count-label">오늘 일정외</span>
+          <span class="count"></span>
+          <span class="pips">${'<span></span>'.repeat(LIMIT)}</span>
+          <span class="demo"><small>데모</small>
+            <button class="step" type="button" data-d="-1" id="dec-${m.id}" aria-label="개수 줄이기">−</button>
+            <button class="step" type="button" data-d="1" id="inc-${m.id}" aria-label="개수 늘리기">+</button>
+          </span>
+        </div>
+        <div class="foot">
+          <span>캐릭터</span>
+          <select id="animal-${m.id}" aria-label="캐릭터">${Object.keys(ANIMALS).map(k => `<option value="${k}">${ANIMALS[k].label}</option>`).join('')}</select>
+        </div>`;
+      grid.appendChild(el);
+      const v = {m, el, canvas: el.querySelector('canvas'), bubble: el.querySelector('.bubble'), stage: el.querySelector('.stage'), w:0, h:0};
+      const name = el.querySelector('.name');
+      name.value = m.name;
+      name.addEventListener('change', () => { m.name = name.value.trim() || m.name; name.value = m.name; save(); renderSummary(); });
+      el.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+        m.status = b.dataset.s; m.updated = Date.now(); save(); paint(v); renderSummary();
+      }));
+      el.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => {
+        m.count = Math.max(0, Math.min(12, m.count + Number(b.dataset.d))); save(); paint(v); renderSummary();
+      }));
+      const sel = el.querySelector('select');
+      sel.value = m.animal;
+      sel.addEventListener('change', () => { m.animal = sel.value; save(); });
+      views.push(v);
+      paint(v);
+    });
+    sizeAll();
+    renderSummary();
+  }
+
+  function paint(v){
+    const m = v.m;
+    v.stage.style.setProperty('--st', `var(--${m.status})`);
+    v.el.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.s === m.status)));
+    v.el.querySelector('.updated').textContent = ago(m.updated);
+    const over = m.count >= LIMIT;
+    const c = v.el.querySelector('.count'); c.textContent = m.count + '개'; c.classList.toggle('over', over);
+    const pips = v.el.querySelector('.pips'); pips.classList.toggle('over', over);
+    pips.querySelectorAll('span').forEach((p, i) => p.classList.toggle('on', i < m.count));
+    v.bubble.hidden = !over;
+  }
+
+  function renderSummary(){
+    const list = document.getElementById('free-list');
+    const free = team.filter(m => m.status === 'easy' && m.count < LIMIT);
+    list.innerHTML = free.length
+      ? free.map(m => `<span class="chip">${m.name.replace(/[<>&]/g,'')}</span>`).join('')
+      : '<span class="chip none">지금은 없어요</span>';
+  }
+
+  function sizeAll(){
+    views.forEach(v => {
+      const r = v.stage.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      v.w = r.width; v.h = r.height;
+      v.canvas.width = Math.round(r.width * dpr); v.canvas.height = Math.round(r.height * dpr);
+      const c = v.canvas.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.imageSmoothingEnabled = false;
+      const half = v.bubble.offsetWidth / 2;
+      v.bubble.style.left = Math.max(half + 4, Math.min(v.w - half - 4, Math.floor(v.w / P / 2) * P)) + 'px';
+    });
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(sizeAll).observe(grid); else addEventListener('resize', sizeAll);
+  if (matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { mutedCache = null; });
+
+  function tick(t){
+    const tt = reduce ? 0 : t;
+    views.forEach(v => {
+      if (!v.w) return;
+      ctx = v.canvas.getContext('2d');
+      ctx.clearRect(0, 0, v.w, v.h);
+      SCENES[SCENE](v, tt, Math.floor(v.w / P), Math.floor(v.h / P));
+    });
+    requestAnimationFrame(tick);
+  }
+
+  setInterval(() => views.forEach(v => v.el.querySelector('.updated').textContent = ago(v.m.updated)), 30000);
+  document.getElementById('reset').addEventListener('click', () => {
+    team = SEED.map(m => Object.assign({}, m));
+    save(); build();
+  });
+
+  build();
+  requestAnimationFrame(tick);
+})();
+</script>

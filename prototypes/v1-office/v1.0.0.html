@@ -1,0 +1,557 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>퍼블 오피스</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=Silkscreen&display=swap">
+<style>
+/* Layout: 왼쪽 큰 사무실 미니맵(아이소메트릭 도트) + 오른쪽 선택한 팀원 상세와 팀원 목록. 좁으면 세로로 쌓임 */
+:root{
+  --bg:#eef1f4; --card:#ffffff; --ink:#1d2430; --muted:#5d6878; --line:#d8dee6; --accent:#3b6fd8;
+  --easy:#2f9e5f; --mid:#d39a17; --busy:#d9472f; --off:#7b88a8; --remote:#8a6fd1;
+  --f-display:"Jua","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --f-pixel:"Silkscreen","Noto Sans KR",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --card:#1b212a; --ink:#e6ebf2; --muted:#9aa6b6; --line:#2c3440; --accent:#7ea4f2;
+  --easy:#4cc27f; --mid:#e8b33a; --busy:#f06a52; --off:#97a3c2; --remote:#a993e6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --card:#1b212a; --ink:#e6ebf2; --muted:#9aa6b6; --line:#2c3440; --accent:#7ea4f2;
+  --easy:#4cc27f; --mid:#e8b33a; --busy:#f06a52; --off:#97a3c2; --remote:#a993e6; color-scheme:dark}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding-block:24px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,4vw,34px);margin:0;line-height:1.15}
+.sub{color:var(--muted);margin:2px 0 0;font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.stat{display:flex;align-items:center;gap:6px;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.stat i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.stat b{font-family:var(--f-pixel);font-weight:400}
+.layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.map-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.map{position:relative;width:100%;aspect-ratio:560/330;border-radius:10px;overflow:hidden;background:#8ec5ff}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:10px;font-weight:700;line-height:1;
+  padding:2px 5px;border-radius:6px;background:rgba(20,24,32,.78);color:#fff;display:flex;align-items:center;gap:4px}
+.tag i{width:7px;height:7px;border-radius:2px;background:var(--c)}
+.tag.sel{background:var(--accent)}
+.say{position:absolute;transform:translate(-50%,-100%);max-width:150px;font-size:11.5px;line-height:1.3;padding:4px 8px;border-radius:9px;
+  background:#fff;color:#1d2430;border:1.5px solid #1d2430;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.say::after{content:"";position:absolute;left:50%;bottom:-5px;width:7px;height:7px;background:#fff;border-right:1.5px solid #1d2430;border-bottom:1.5px solid #1d2430;transform:translateX(-50%) rotate(45deg)}
+.away.remote{background:#efe9ff;color:#4f3a9a;border-color:#8a6fd1}
+.away{position:absolute;transform:translate(-50%,-100%);font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#fff6d6;color:#7a5a12;border:1.5px solid #c9a23a}
+.map-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--muted);padding:0 4px}
+.map-foot .lg{display:flex;align-items:center;gap:5px}
+.map-foot .lg i{width:9px;height:9px;border-radius:2px;background:var(--c)}
+.map-foot label{margin-left:auto;display:flex;align-items:center;gap:6px;cursor:pointer}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel h2{font-family:var(--f-display);font-weight:400;font-size:18px;margin:0}
+.d-head{display:flex;align-items:center;gap:10px}
+.d-head canvas{width:56px;height:60px;image-rendering:pixelated;flex:none;background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:10px}
+.d-name{font-family:var(--f-display);font-size:22px;line-height:1.1}
+.d-role{font-size:12.5px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;color:var(--c);border:1.5px solid var(--c)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.row .lbl{color:var(--muted);font-size:13px;min-width:64px}
+.num{font-family:var(--f-pixel);font-size:15px}
+.step{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.toggle{font:inherit;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 12px;cursor:pointer}
+.toggle[aria-pressed="true"]{border-color:var(--c2,var(--off));background:color-mix(in srgb,var(--c2,var(--off)) 16%,transparent);font-weight:700}
+.msg{font-size:14px;background:color-mix(in srgb,var(--muted) 8%,transparent);border:1px dashed var(--line);border-radius:10px;padding:7px 10px;cursor:text;min-height:20px}
+.msg.empty{color:var(--muted)}
+.msg-input{font:inherit;font-size:14px;width:100%;box-sizing:border-box;border:2px solid var(--accent);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink)}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.roster{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.roster button{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;align-items:center;gap:8px;text-align:left;
+  font:inherit;font-size:14px;background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 8px;color:var(--ink);cursor:pointer}
+.roster button:hover{border-color:var(--line)}
+.roster button[aria-current="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.roster i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.roster .st{font-size:12px;color:var(--muted)}
+.roster .ct{font-family:var(--f-pixel);font-size:12.5px;min-width:28px;text-align:right}
+button:focus-visible,.msg:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.reset{font:inherit;font-size:12.5px;background:none;border:none;color:var(--accent);cursor:pointer;text-decoration:underline;padding:0}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>퍼블 오피스</h1>
+      <p class="sub">ver5 · 우리 팀 사무실 미니맵 · 업무 개수는 예시</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="layout">
+    <section class="map-card">
+      <div class="map" id="map">
+        <canvas id="office" width="560" height="330" role="img" aria-label="퍼블 팀 사무실 미니맵"></canvas>
+        <div class="overlay" id="overlay"></div>
+      </div>
+      <div class="map-foot">
+        <span class="lg" style="--c:var(--easy)"><i></i>여유 · 음악 들으며 흔들흔들</span>
+        <span class="lg" style="--c:var(--mid)"><i></i>업무 중 · 타이핑</span>
+        <span class="lg" style="--c:var(--busy)"><i></i>바쁨 · 빠른 타이핑, 땀</span>
+        <span class="lg" style="--c:var(--off)"><i></i>휴가</span>
+        <span class="lg" style="--c:var(--remote)"><i></i>재택</span>
+        <label><input type="checkbox" id="show-say">모든 한마디 보기</label>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel" id="detail"></section>
+      <section class="panel">
+        <h2>팀원</h2>
+        <ul class="roster" id="roster"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <p class="note">활성 상태는 오늘 업무 개수로 정해져요: 0~1개 여유, 2~4개 업무 중, 5개 이상 바쁨. 휴가와 재택은 직접 켜요. 이름이 없는 책상은 다른 팀 자리예요. 업무 개수와 한마디는 예시이고, 바꾼 내용은 내 브라우저에만 저장돼요. <button class="reset" id="reset">예시로 되돌리기</button></p>
+</div>
+
+<script>
+(function(){
+  // ---------- 데이터 (예시) ----------
+  // 자리표의 줄(위→아래)은 x 방향으로 이어짐. 블록 안 두 칸은 마주 보고, 가운데 통로를 사이에 두고 등을 맞댐
+  // face: 'front' = 화면 쪽을 보고 앉음(책상 뒤), 'back' = 등을 보이고 앉음(책상 앞)
+  const ROWX = [2.4, 4.4, 6.4, 8.4, 10.4, 12.4];
+  const DESKS = [];
+  ROWX.forEach((x, r) => {
+    if (r < 4) DESKS.push({id:'R' + r + 'b', label:'오른쪽 블록 ' + (r + 1) + '줄 오른쪽', x, y:2, face:'front'});
+    DESKS.push({id:'R' + r + 'a', label:'오른쪽 블록 ' + (r + 1) + '줄 왼쪽', x, y:3, face:'back'});
+    DESKS.push({id:'L' + r + 'b', label:'왼쪽 블록 ' + (r + 1) + '줄 오른쪽', x, y:7, face:'front'});
+    DESKS.push({id:'L' + r + 'a', label:'왼쪽 블록 ' + (r + 1) + '줄 왼쪽', x, y:8, face:'back'});
+  });
+  const seatOf = dk => dk.face === 'front' ? [dk.x + 0.9, dk.y - 0.45] : [dk.x + 0.9, dk.y + 1.45];
+  const SEED = [
+    {id:'gs', name:'광식', role:'팀장',     animal:'bear',    desk:'R2a', count:2, msg:'다들 화이팅!'},
+    {id:'ne', name:'노을', role:'퍼블리셔', animal:'fox',     desk:'R3a', count:4, msg:'오늘 점심 뭐 먹지'},
+    {id:'sy', name:'서영', role:'퍼블리셔', animal:'koala',   desk:'R4a', count:3, msg:'사무실 미니맵 만드는 중'},
+    {id:'wo', name:'웅',   role:'퍼블리셔', animal:'dog',     desk:'R5a', count:0, msg:'커피 수혈 중'},
+    {id:'sg', name:'솔길', role:'퍼블리셔', animal:'fox',     desk:'L2a', count:0, off:true, msg:'휴가 중이에요'},
+    {id:'ym', name:'유민', role:'퍼블리셔', animal:'cat',     desk:'L2b', count:6, msg:'살려주세요'},
+    {id:'ks', name:'권수', role:'퍼블리셔', animal:'dog',     desk:'L3a', count:1, msg:'간식 있어요'},
+    {id:'so', name:'소연', role:'퍼블리셔', animal:'chick',   desk:'L3b', count:2, remote:true, msg:'집에서 일하는 중'},
+    {id:'si', name:'시연', role:'퍼블리셔', animal:'cat',     desk:'L4a', count:0, msg:'오후도 힘내요'},
+    {id:'hj', name:'화진', role:'퍼블리셔', animal:'hamster', desk:'L4b', count:5, msg:'키보드가 뜨거워요'},
+    {id:'mj', name:'미진', role:'퍼블리셔', animal:'hamster', desk:'L5a', count:3, msg:'집중 모드'},
+    {id:'hr', name:'혜림', role:'퍼블리셔', animal:'rabbit',  desk:'L5b', count:2, msg:'일정외 환영합니다~'}
+  ];
+  const KEY = 'publ-office-v5-facing';
+  let team;
+  try { team = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!Array.isArray(team) || !team.length || team.some(m => !m.desk)) team = SEED.map(m => Object.assign({}, m));
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(team)); } catch(e) {} }
+
+  const STATE = {
+    easy:{label:'여유'}, mid:{label:'업무 중'}, busy:{label:'바쁨'}, off:{label:'휴가'}, remote:{label:'재택'}
+  };
+  const stateOf = m => m.off ? 'off' : m.remote ? 'remote' : m.count >= 5 ? 'busy' : m.count >= 2 ? 'mid' : 'easy';
+
+  // ---------- 캐릭터 도트 ----------
+  const BASE_PAL = {o:'#3b2f2c', e:'#241b1b', p:'#f497a5', n:'#3b2f2c'};
+  const ANIMALS = {
+    cat:    {label:'고양이', pal:{b:'#f2a65a', l:'#ffe6c7', d:'#d9823a'}, ears:['..o........o..','.obo......obo.','.obbo....obbo.','.obbboooobbbo.']},
+    rabbit: {label:'토끼', pal:{b:'#ece6e0', l:'#ffffff', d:'#cfc6be'}, ears:['...oo....oo...','..obpo..opbo..','..obpo..opbo..','.oobboooobboo.']},
+    bear:   {label:'곰', pal:{b:'#a06b45', l:'#e2c09a', d:'#6e4529'}, ears:['..............','.oo........oo.','obdo......odbo','obbboooooobbbo']},
+    hamster:{label:'햄스터', pal:{b:'#f3c47a', l:'#fff3dc', d:'#d79c45'}, ears:['..............','..............','..oo......oo..','.obboooooobbo.']},
+    dog:    {label:'강아지', pal:{b:'#d7a46f', l:'#f7e6d0', d:'#8b5a36'}, ears:['..............','...oooooooo...','..obbbbbbbbo..','.odbbbbbbbbdo.'],
+      patch:{4:'.odbbbbbbbbdo.',5:'odbbbbbbbbbbdo',6:'odbebbbbbbebdo'}},
+    fox:    {label:'여우', pal:{b:'#e8743b', l:'#fff1e6', d:'#b9542a'}, ears:['..o........o..','.obo......obo.','.obbo....obbo.','.obbboooobbbo.']},
+    koala:  {label:'코알라', pal:{b:'#9aa3ad', l:'#e6e9ec', d:'#6f7882'}, ears:['..............','.oo........oo.','obdo......odbo','obbboooooobbbo']},
+    chick:  {label:'병아리', pal:{b:'#ffd84a', l:'#fff6c9', d:'#e0b52e', p:'#ff9f7a'}, ears:['..............','......oo......','.....obbo.....','..oooobbbooo..']}
+  };
+  const BODY = ['.obbbbbbbbbbo.','obbbbbbbbbbbbo','obbebbbbbbebbo','obpbbbnnbbbpbo','obbbbbbbbbbbbo','.obbbbbbbbbbo.','.obllllllllbo.','.obbllllllbbo.'];
+  const LEGS = {A:['..oobbbbbboo..','..obo....obo..','..oo......oo..'], B:['..oobbbbbboo..','...obo..obo...','...oo....oo...'], S:['..oobbbbbboo..']};
+  function spriteRows(key, legs){
+    const a = ANIMALS[key];
+    const rows = a.ears.concat(BODY, LEGS[legs]);
+    if (a.patch) for (const i in a.patch) rows[i] = a.patch[i];
+    return rows;
+  }
+  function drawSprite(c, key, x, y, legs, tint, back){
+    const pal = Object.assign({}, BASE_PAL, ANIMALS[key].pal);
+    spriteRows(key, legs).forEach((row, r) => {
+      for (let i = 0; i < row.length; i++){
+        let ch = row[i]; if (ch === '.') continue;
+        if (back && r >= 4 && 'epnl'.includes(ch)) ch = 'b';
+        if (back && r >= 4 && r <= 9 && (i === 6 || i === 7) && ch === 'b') ch = 'd';
+        c.fillStyle = pal[ch] || pal.b; c.fillRect(x + i, y + r, 1, 1);
+        if (tint){ c.fillStyle = tint; c.fillRect(x + i, y + r, 1, 1); }
+      }
+    });
+  }
+
+  // ---------- 아이소메트릭 ----------
+  const LW = 560, LH = 330, TW = 14, TH = 7, GX = 22, GY = 12, WH = 56, OX = 216, OY = 72;
+  const cv = document.getElementById('office'), g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  const S = (x, y, h) => [Math.round(OX + (x - y) * TW), Math.round(OY + (x + y) * TH - (h || 0))];
+  function poly(pts, fill){
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath(); g.fillStyle = fill; g.fill();
+  }
+  function box(x, y, w, d, h, c, z){
+    z = z || 0;
+    const A = S(x, y, z + h), B = S(x + w, y, z + h), C = S(x + w, y + d, z + h), D = S(x, y + d, z + h);
+    const Bb = S(x + w, y, z), Cb = S(x + w, y + d, z), Db = S(x, y + d, z);
+    poly([D, C, Cb, Db], c[1]); poly([B, C, Cb, Bb], c[2]); poly([A, B, C, D], c[0]);
+  }
+  const faceL = (y0, y1, h0, h1, col) => poly([S(0, y0, h0), S(0, y1, h0), S(0, y1, h1), S(0, y0, h1)], col);
+  const faceR = (x0, x1, h0, h1, col) => poly([S(x0, 0, h0), S(x1, 0, h0), S(x1, 0, h1), S(x0, 0, h1)], col);
+  function blob(cx, cy, r, col){ g.fillStyle = col; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); }
+
+  // ---------- 고정 배경 ----------
+  const TREES_BACK = [[-2.4, 1.5], [-2.6, 5.5], [-2.2, 9.5], [-2.5, 13], [2.5, -2.4], [7, -2.7], [11.5, -2.3], [16, -2.6], [20.5, -2.2]];
+  const TREES_FRONT = [[GX + 2.3, 3], [GX + 2.6, 9], [-1.5, GY + 2.2], [5, GY + 2.5], [GX + 1.6, GY + 1.8]];
+  function tree(x, y){
+    const [sx, sy] = S(x, y);
+    g.fillStyle = 'rgba(0,0,0,0.15)'; g.beginPath(); g.ellipse(sx, sy, 9, 4, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#7a4e2d'; g.fillRect(sx - 2, sy - 14, 4, 14);
+    blob(sx, sy - 22, 11, '#2f7d3b'); blob(sx - 6, sy - 17, 8, '#2f7d3b'); blob(sx + 6, sy - 17, 8, '#2f7d3b');
+    blob(sx - 2, sy - 25, 7, '#4aa652'); blob(sx + 4, sy - 20, 4, '#4aa652'); blob(sx - 7, sy - 19, 3, '#5cbf62');
+  }
+  function drawGround(){
+    const sky = g.createLinearGradient(0, 0, 0, LH);
+    sky.addColorStop(0, '#7fbcf5'); sky.addColorStop(1, '#b9dcfb');
+    g.fillStyle = sky; g.fillRect(0, 0, LW, LH);
+    poly([S(-6, -6), S(GX + 6, -6), S(GX + 6, GY + 6), S(-6, GY + 6)], '#6dbb55');
+    for (let i = 0; i < 70; i++){
+      const x = -5 + (i * 7.3) % (GX + 10), y = -5 + (i * 4.7) % (GY + 10);
+      if (x > -0.5 && x < GX + 0.5 && y > -0.5 && y < GY + 0.5) continue;
+      const [sx, sy] = S(x, y); g.fillStyle = i % 3 ? '#5eab48' : '#83c96a'; g.fillRect(sx, sy, 2, 1);
+    }
+    poly([S(-1, GY + 0.4), S(GX + 0.4, GY + 0.4), S(GX + 0.4, GY + 1.4), S(-1, GY + 1.4)], '#b9b6ae');
+    poly([S(GX + 0.4, -1), S(GX + 1.4, -1), S(GX + 1.4, GY + 1.4), S(GX + 0.4, GY + 1.4)], '#b9b6ae');
+    TREES_BACK.forEach(t => tree(t[0], t[1]));
+  }
+  function drawFloor(){
+    for (let x = 0; x < GX; x++) for (let y = 0; y < GY; y++){
+      poly([S(x, y), S(x + 1, y), S(x + 1, y + 1), S(x, y + 1)], x % 2 ? '#d9a66b' : '#cf9a5e');
+      const [ax, ay] = S(x, y + 0.5), [bx, by] = S(x + 1, y + 0.5);
+      g.fillStyle = 'rgba(120,70,30,0.18)'; g.fillRect(Math.min(ax, bx), Math.min(ay, by), 1, 1);
+    }
+    // 라운지 러그
+    poly([S(17.3, 7.8), S(20.6, 7.8), S(20.6, 11.2), S(17.3, 11.2)], '#e9dcc4');
+    poly([S(17.6, 8.1), S(20.3, 8.1), S(20.3, 10.9), S(17.6, 10.9)], '#c8b48f');
+    // 회의 공간 러그
+    poly([S(17.4, 2.6), S(21.6, 2.6), S(21.6, 6.2), S(17.4, 6.2)], '#a9c1e0');
+    // 통로 표시
+    poly([S(0.6, 4.8), S(14.6, 4.8), S(14.6, 6.2), S(0.6, 6.2)], 'rgba(255,255,255,0.1)');
+  }
+  function drawWalls(){
+    faceL(0, GY, 0, WH, '#f1d4cf'); faceR(0, GX, 0, WH, '#ecc8c2');
+    g.fillStyle = 'rgba(190,120,120,0.25)';
+    for (let y = 0.5; y < GY; y += 0.5){ const [sx, sy] = S(0, y, WH); g.fillRect(sx, sy + 1, 1, WH - 6); }
+    for (let x = 0.5; x < GX; x += 0.5){ const [sx, sy] = S(x, 0, WH); g.fillRect(sx, sy + 1, 1, WH - 6); }
+    faceL(0, GY, 0, 4, '#9b5d57'); faceR(0, GX, 0, 4, '#8f5550');
+    // 창문
+    [[1.2, 3], [6.2, 8]].forEach(([a, b]) => { faceL(a, b, 22, 46, '#ffffff'); faceL(a + 0.15, b - 0.15, 24, 44, '#9fd3ff'); faceL((a + b) / 2 - 0.04, (a + b) / 2 + 0.04, 24, 44, '#ffffff'); faceL(a + 0.15, b - 0.15, 33, 35, '#ffffff'); });
+    [[3, 4.8], [7.4, 9.2], [15.6, 17.4]].forEach(([a, b]) => { faceR(a, b, 22, 46, '#ffffff'); faceR(a + 0.15, b - 0.15, 24, 44, '#8cc8f7'); faceR((a + b) / 2 - 0.04, (a + b) / 2 + 0.04, 24, 44, '#ffffff'); faceR(a + 0.15, b - 0.15, 33, 35, '#ffffff'); });
+    // 화이트보드 + 낙서
+    faceR(19.2, 21.6, 18, 44, '#9aa4ae'); faceR(19.3, 21.5, 19, 43, '#fbfbf8');
+    faceR(19.6, 20.6, 36, 37, '#3b6fd8'); faceR(19.6, 21, 31, 32, '#d9472f'); faceR(19.6, 20.4, 26, 27, '#2f9e5f');
+    // 시계
+    const [cx, cy] = S(11.2, 0, 47); blob(cx, cy, 5, '#ffffff'); blob(cx, cy, 4, '#f6f2ea');
+    g.fillStyle = '#333'; g.fillRect(cx, cy - 3, 1, 3); g.fillRect(cx, cy, 2, 1);
+    // 액자
+    faceL(3.9, 5, 30, 42, '#5b3a2a'); faceL(4, 4.9, 31, 41, '#f4c46a'); faceL(4.2, 4.6, 33, 37, '#e8743b');
+    // 벽 윗면과 끝면
+    poly([S(-0.3, -0.3, WH), S(-0.3, GY, WH), S(0, GY, WH), S(0, 0, WH)], '#fbfbfb');
+    poly([S(-0.3, -0.3, WH), S(GX, -0.3, WH), S(GX, 0, WH), S(0, 0, WH)], '#fbfbfb');
+    poly([S(-0.3, GY, 0), S(0, GY, 0), S(0, GY, WH), S(-0.3, GY, WH)], '#d9d9de');
+    poly([S(GX, -0.3, 0), S(GX, 0, 0), S(GX, 0, WH), S(GX, -0.3, WH)], '#cfcfd6');
+  }
+  function drawFrontRim(){
+    box(0, GY, GX + 0.3, 0.3, 6, ['#fbfbfb', '#e2e2e8', '#d4d4dc']);
+    box(GX, 0, 0.3, GY, 6, ['#fbfbfb', '#e2e2e8', '#d4d4dc']);
+    TREES_FRONT.forEach(t => tree(t[0], t[1]));
+  }
+
+  // ---------- 가구 ----------
+  const WOOD = ['#c8935a', '#a87543', '#8f6236'];
+  const items = [];
+  function add(key, draw){ items.push({key, draw}); }
+  function deskOf(id){ return DESKS.find(d => d.id === id); }
+  function ownerOf(deskId){ return team.find(m => m.desk === deskId); }
+  const SCREEN = {easy:'#cfeedd', mid:'#6fa2ff', busy:'#ff6b57', off:'#1b2026', remote:'#1b2026', none:'#1b2026'};
+  // 책상: x 방향 1.8, y 방향 1. 마주 보는 두 책상 사이에 모니터가 등을 맞댐
+  DESKS.forEach(dk => {
+    const [cx, cy] = seatOf(dk), fr = dk.face === 'front';
+    add(cx + cy - (fr ? 0.05 : 0.6), t => {
+      box(cx - 0.28, cy - 0.28, 0.56, 0.56, 4, ['#4a5563', '#3a4350', '#2f3742']);
+      if (fr) box(cx - 0.28, cy - 0.36, 0.56, 0.1, 14, ['#56616f', '#3f4855', '#343c47']);
+    });
+    add(dk.x + dk.y + 1.4, t => {
+      box(dk.x, dk.y, 1.8, 1, 11, WOOD);
+      const o = ownerOf(dk.id), st = o ? stateOf(o) : 'none';
+      const ky = fr ? dk.y + 0.12 : dk.y + 0.58, my = fr ? dk.y + 0.78 : dk.y + 0.12, gy = fr ? dk.y + 0.12 : dk.y + 0.62;
+      box(dk.x + 0.6, ky, 0.6, 0.3, 1, ['#59636b', '#454e55', '#3b4248'], 11);
+      box(dk.x + 0.15, gy, 0.25, 0.25, 4, ['#f4f1ec', '#d6d2cb', '#c9c4bc'], 11);
+      box(dk.x + 0.82, my + 0.02, 0.12, 0.08, 3, ['#333', '#2a2a2a', '#222'], 11);
+      box(dk.x + 0.45, my, 0.9, 0.1, 10, ['#2a2f36', fr ? '#20252b' : SCREEN[st], '#20252b'], 14);
+      if (!fr && (st === 'mid' || st === 'busy')){
+        const k = Math.floor(t / (st === 'busy' ? 120 : 400)) % 3;
+        const [lx, ly] = S(dk.x + 0.6, my + 0.1, 21 - k * 2);
+        g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(lx + 1, ly, 5 - k, 1);
+      }
+      if (!fr && st === 'easy'){ const [lx, ly] = S(dk.x + 0.85, my + 0.1, 22); g.fillStyle = '#3c9a6a'; g.fillRect(lx, ly, 1, 4); g.fillRect(lx + 1, ly + 1, 1, 2); g.fillRect(lx + 2, ly + 2, 1, 1); }
+      if (st === 'easy'){ const k = (t / 1400) % 1; g.globalAlpha = 1 - k; const [mx, my2] = S(dk.x + 0.27, gy + 0.12, 17 + k * 7); g.fillStyle = '#ffffff'; g.fillRect(mx, my2, 1, 2); g.globalAlpha = 1; }
+    });
+  });
+  // 책장 (왼쪽 벽)
+  add(0.5 + 10.5 - 0.6, t => {
+    box(0.05, 9.6, 0.8, 1.8, 34, ['#8a5a3b', '#6e4529', '#7a4e33']);
+    const cols = ['#d9472f', '#3b6fd8', '#f2c14e', '#2f9e5f', '#a05ec2', '#ef8a3a'];
+    [6, 15, 24].forEach((h, r) => { for (let i = 0; i < 5; i++) poly([S(0.85, 9.75 + i * 0.32, h), S(0.85, 10 + i * 0.32, h), S(0.85, 10 + i * 0.32, h + 7), S(0.85, 9.75 + i * 0.32, h + 7)], cols[(i + r * 2) % 6]); });
+  });
+  // 탕비실 (뒤쪽 벽)
+  add(12.9 + 0.5, t => {
+    box(11.8, 0.05, 1.8, 0.9, 14, ['#eef0f2', '#cfd4da', '#bfc5cc']);
+    box(12, 0.2, 0.55, 0.5, 11, ['#3a3f45', '#2b3035', '#23272b'], 14);
+    box(12.8, 0.35, 0.25, 0.25, 4, ['#ffffff', '#e5e5e5', '#d5d5d5'], 14);
+    const k = (t / 1500) % 1; g.globalAlpha = 1 - k; const [sx, sy] = S(12.92, 0.47, 20 + k * 8); g.fillStyle = '#ffffff'; g.fillRect(sx, sy, 1, 2); g.globalAlpha = 1;
+  });
+  add(14 + 0.5, t => { box(13.65, 0.05, 0.75, 0.9, 36, ['#f7f8fa', '#dfe3e8', '#cdd3da']); const [hx, hy] = S(13.65, 0.95, 24); g.fillStyle = '#9aa3ad'; g.fillRect(hx + 3, hy, 1, 8); });
+  // 회의 테이블 + 의자
+  [[18.4, 3], [20.4, 3]].forEach(([x, y]) => add(x + y, () => box(x - 0.22, y - 0.22, 0.44, 0.44, 6, ['#d0d6de', '#b2bac4', '#a3acb7'])));
+  add(19.4 + 4.4, () => { box(17.8, 3.6, 3.2, 1.6, 10, ['#e9e4da', '#cbc3b4', '#bcb3a3']); box(19.1, 4.1, 0.6, 0.5, 1, ['#ffffff', '#ddd', '#ccc'], 10); });
+  [[18.4, 5.75], [20.4, 5.75], [21.35, 4.4]].forEach(([x, y]) => add(x + y + 0.5, () => box(x - 0.22, y - 0.22, 0.44, 0.44, 6, ['#d0d6de', '#b2bac4', '#a3acb7'])));
+  // 라운지
+  add(21.3 + 9.5, () => {
+    box(20.9, 8, 0.95, 3, 6, ['#4f7fd1', '#3d66ad', '#355a99']);
+    box(21.6, 8, 0.3, 3, 14, ['#5b8be0', '#3d66ad', '#4570bb']);
+    box(20.9, 7.85, 0.95, 0.2, 10, ['#5b8be0', '#3d66ad', '#355a99']);
+    box(20.9, 11, 0.95, 0.2, 10, ['#5b8be0', '#3d66ad', '#355a99']);
+  });
+  add(18 + 11.4, () => { const [sx, sy] = S(18, 11.4); blob(sx, sy - 4, 7, '#2f4f8f'); blob(sx - 1, sy - 7, 5, '#3d63ad'); blob(sx - 3, sy - 9, 2, '#6d8fd6'); });
+  add(21.4 + 7, () => { const [sx, sy] = S(21.4, 7); g.fillStyle = '#444'; g.fillRect(sx, sy - 30, 1, 30); poly([[sx - 5, sy - 30], [sx + 6, sy - 30], [sx + 4, sy - 38], [sx - 3, sy - 38]], '#f2e6c8'); g.fillStyle = 'rgba(255,240,190,0.25)'; g.beginPath(); g.ellipse(sx, sy, 10, 4, 0, 0, Math.PI * 2); g.fill(); });
+  // 화분
+  function plant(x, y, big){
+    add(x + y, () => {
+      box(x - 0.2, y - 0.2, 0.4, 0.4, 7, ['#c56b4a', '#a9553a', '#954a33']);
+      const [sx, sy] = S(x, y, 7);
+      const r = big ? 7 : 5;
+      blob(sx, sy - r, r, '#3f8f45'); blob(sx - r * 0.6, sy - r * 0.6, r * 0.6, '#4fae55'); blob(sx + r * 0.6, sy - r * 0.9, r * 0.6, '#5cbf62');
+    });
+  }
+  plant(0.6, 0.6, true); plant(21.4, 11.4, true); plant(15, 5.5, false); plant(11, 0.6, false); plant(0.6, 11.4, false); plant(0.6, 5.5, false);
+
+  // ---------- 사람 (모두 자리에 앉음) + 사무실 고양이 ----------
+  const CAT_ROUTE = [[1.4, 11, 2500], [15.5, 11, 0], [18.8, 9.5, 3000], [15.5, 5.5, 0], [15.5, 1, 2000], [1.4, 1, 0], [1.4, 5.5, 1500]];
+  const walkers = {};
+  function walker(id, route, startIdx, speed){
+    if (!walkers[id]){ const p = route[startIdx % route.length]; walkers[id] = {x:p[0], y:p[1], i:startIdx % route.length, wait:p[2], route, speed, moving:false}; }
+    return walkers[id];
+  }
+  function stepWalker(w, dt){
+    if (w.wait > 0){ w.wait -= dt * 1000; w.moving = false; return; }
+    const nx = w.route[(w.i + 1) % w.route.length];
+    const dx = nx[0] - w.x, dy = nx[1] - w.y, dist = Math.hypot(dx, dy), step = w.speed * dt;
+    if (dist <= step){ w.x = nx[0]; w.y = nx[1]; w.i = (w.i + 1) % w.route.length; w.wait = nx[2]; w.moving = false; }
+    else { w.x += dx / dist * step; w.y += dy / dist * step; w.moving = true; }
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let selected = team[0] && team[0].id;
+  const hit = {};
+  const pos = {};
+
+  function drawPeople(t, dt){
+    team.forEach((m, idx) => {
+      const st = stateOf(m), dk = deskOf(m.desk);
+      if (!dk) return;
+      if (st === 'off' || st === 'remote'){ pos[m.id] = {away:st, x:dk.x + 0.9, y:dk.y + 0.5}; return; }
+      const [x, y] = seatOf(dk), back = dk.face === 'back';
+      pos[m.id] = {x, y};
+      add(x + y, tt => {
+        const [sx, sy] = S(x, y);
+        let dx = 0, bob = 0;
+        if (st === 'easy') dx = [0, 1, 0, -1][Math.floor((tt + idx * 230) / 450) % 4];
+        if (st === 'mid') bob = Math.floor((tt + idx * 170) / 420) % 2;
+        if (st === 'busy'){ bob = Math.floor(tt / 80) % 2; dx = Math.floor(tt / 160) % 2 ? 0 : 0; }
+        const top = sy - 26 - bob;
+        drawSprite(g, m.animal, sx - 7 + dx, top, 'S', st === 'busy' ? 'rgba(235,60,40,0.18)' : null, back);
+        if (st === 'easy'){
+          const q = ((tt + idx * 600) / 2400) % 1;
+          g.globalAlpha = 1 - q; g.fillStyle = '#2f9e5f';
+          const nx = sx + 8, ny = Math.round(top + 2 - q * 10);
+          g.fillRect(nx + 2, ny, 1, 4); g.fillRect(nx + 2, ny, 2, 1); g.fillRect(nx, ny + 3, 2, 2);
+          g.globalAlpha = 1;
+        }
+        if (st === 'busy'){
+          const ph = Math.floor(tt / 180) % 2;
+          g.fillStyle = '#5bb8f0'; g.fillRect(sx + 8, top + 4 + ph * 2, 1, 2); g.fillRect(sx - 9, top + 6 + (1 - ph) * 2, 1, 2);
+          g.fillStyle = '#d9472f'; g.fillRect(sx - 1, top - 9, 2, 5); g.fillRect(sx - 1, top - 3, 2, 2);
+        }
+        if (m.id === selected){
+          const b = reduce ? 0 : Math.round(Math.abs(Math.sin(tt / 250)) * 3);
+          poly([[sx - 4, top - 14 - b], [sx + 4, top - 14 - b], [sx, top - 9 - b]], '#ffd84a');
+        }
+        hit[m.id] = [sx - 9, top - 4, 18, 22];
+        pos[m.id].head = [sx, top];
+      });
+    });
+    const cw = walker('cat', CAT_ROUTE, 0, 0.9);
+    if (!reduce) stepWalker(cw, dt);
+    add(cw.x + cw.y, tt => {
+      const [sx, sy] = S(cw.x, cw.y);
+      const f = cw.moving && Math.floor(tt / 160) % 2;
+      g.fillStyle = 'rgba(0,0,0,0.15)'; g.beginPath(); g.ellipse(sx, sy, 5, 2, 0, 0, Math.PI * 2); g.fill();
+      const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(sx - 6 + x, sy - 8 + y, w, h); };
+      px(1, 3, 8, 4, '#f0a04b'); px(8, 1, 4, 4, '#f0a04b'); px(8, 0, 1, 1, '#f0a04b'); px(11, 0, 1, 1, '#f0a04b');
+      px(9, 2, 1, 1, '#2a1d1d'); px(0, 2 + (f ? 1 : 0), 2, 1, '#f0a04b');
+      px(2, 7, 1, 1 + (f ? 0 : 1), '#d9823a'); px(7, 7, 1, 1 + (f ? 1 : 0), '#d9823a'); px(3, 4, 4, 1, '#ffd2a0');
+    });
+  }
+
+  // ---------- 오버레이 (이름표, 한마디) ----------
+  const overlay = document.getElementById('overlay');
+  const showSay = document.getElementById('show-say');
+  const ov = {};
+  function ensureOverlay(){
+    overlay.innerHTML = ''; for (const k in ov) delete ov[k];
+    team.forEach(m => {
+      const tag = document.createElement('div'); tag.className = 'tag';
+      const say = document.createElement('div'); say.className = 'say';
+      const away = document.createElement('div'); away.className = 'away'; away.textContent = '휴가';
+      overlay.append(say, tag, away);
+      ov[m.id] = {tag, say, away};
+    });
+  }
+  function placeOverlay(){
+    const k = cv.clientWidth / LW;
+    team.forEach(m => {
+      const o = ov[m.id], p = pos[m.id]; if (!o || !p) return;
+      const st = stateOf(m);
+      o.tag.style.setProperty('--c', `var(--${st})`);
+      o.tag.innerHTML = `<i></i>${esc(m.name)}${m.role === '팀장' ? ' 팀장' : ''}`;
+      o.tag.classList.toggle('sel', m.id === selected);
+      if (p.away){
+        const [sx, sy] = S(p.x, p.y, 30);
+        o.away.hidden = false; o.away.style.left = sx * k + 'px'; o.away.style.top = sy * k + 'px';
+        o.away.textContent = p.away === 'remote' ? '재택' : '휴가';
+        o.away.classList.toggle('remote', p.away === 'remote');
+        o.tag.style.left = sx * k + 'px'; o.tag.style.top = (sy - 16) * k + 'px';
+        o.say.hidden = true;
+        return;
+      }
+      o.away.hidden = true;
+      if (!p.head) return;
+      const [hx, hy] = p.head;
+      o.tag.style.left = hx * k + 'px'; o.tag.style.top = (hy - 2) * k + 'px';
+      o.say.hidden = !m.msg || !(showSay.checked || m.id === selected);
+      o.say.textContent = m.msg || '';
+      o.say.style.left = hx * k + 'px'; o.say.style.top = (hy - 2) * k - 22 + 'px';
+    });
+  }
+  const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+
+  // ---------- 그리기 루프 ----------
+  let last = performance.now();
+  function frame(t){
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const tt = reduce ? 0 : t;
+    items.length = baseItems;
+    drawPeople(tt, dt);
+    drawGround(); drawFloor(); drawWalls();
+    items.slice().sort((a, b) => a.key - b.key).forEach(it => it.draw(tt));
+    drawFrontRim();
+    placeOverlay();
+    requestAnimationFrame(frame);
+  }
+  const baseItems = items.length;
+
+  // ---------- 사이드 패널 ----------
+  function miniAvatar(m){
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+    const x = c.getContext('2d'); drawSprite(x, m.animal, 1, 0, 'S', null);
+    return c;
+  }
+  function renderStats(){
+    const n = {easy:0, mid:0, busy:0, off:0, remote:0}; team.forEach(m => n[stateOf(m)]++);
+    document.getElementById('stats').innerHTML =
+      `<span class="stat" style="--c:var(--accent)"><i></i>출근 <b>${team.length - n.off - n.remote}</b></span>` +
+      ['busy', 'mid', 'easy', 'remote', 'off'].map(k => `<span class="stat" style="--c:var(--${k})"><i></i>${STATE[k].label} <b>${n[k]}</b></span>`).join('');
+  }
+  function renderRoster(){
+    const ul = document.getElementById('roster');
+    ul.innerHTML = team.map(m => { const st = stateOf(m); return `<li><button type="button" data-id="${m.id}" aria-current="${m.id === selected}" style="--c:var(--${st})"><i></i><span>${esc(m.name)}${m.role === '팀장' ? ' 팀장' : ''}</span><span class="st">${STATE[st].label}</span><span class="ct">${m.off ? '-' : m.count + '개'}</span></button></li>`; }).join('');
+    ul.querySelectorAll('button').forEach(b => b.addEventListener('click', () => select(b.dataset.id)));
+  }
+  function renderDetail(){
+    const m = team.find(x => x.id === selected), el = document.getElementById('detail');
+    if (!m){ el.innerHTML = '<p class="hint">사무실에서 팀원을 눌러보세요.</p>'; return; }
+    const st = stateOf(m), dk = deskOf(m.desk);
+    el.style.setProperty('--c', `var(--${st})`);
+    el.innerHTML = `
+      <div class="d-head"><span id="d-ava"></span><div><div class="d-name">${esc(m.name)}</div><div class="d-role">${esc(m.role)} · ${dk ? dk.label : '-'}</div></div></div>
+      <div class="row"><span class="lbl">활성 상태</span><span class="chip" style="--c:var(--${st})">${STATE[st].label}</span></div>
+      <div class="row"><span class="lbl">오늘 업무</span><span class="num">${m.count}개</span>
+        <button class="step" type="button" id="d-dec" aria-label="업무 줄이기">−</button><button class="step" type="button" id="d-inc" aria-label="업무 늘리기">+</button>
+        <button class="toggle" type="button" id="d-off" aria-pressed="${!!m.off}">휴가</button>
+        <button class="toggle" type="button" id="d-remote" aria-pressed="${!!m.remote}" style="--c2:var(--remote)">재택</button></div>
+      <div class="msg${m.msg ? '' : ' empty'}" id="d-msg" tabindex="0" title="더블클릭해서 수정">${m.msg ? esc(m.msg) : '더블클릭해서 한마디 남기기'}</div>
+      <div class="row"><label class="lbl" for="d-animal">캐릭터</label><select id="d-animal">${Object.keys(ANIMALS).map(k => `<option value="${k}"${k === m.animal ? ' selected' : ''}>${ANIMALS[k].label}</option>`).join('')}</select></div>
+      <p class="hint">업무 개수는 데모용 버튼이에요. 나중에 노션에서 자동으로 들어와요.</p>`;
+    const ava = document.getElementById('d-ava'), c = document.createElement('canvas');
+    c.width = 16; c.height = 15; drawSprite(c.getContext('2d'), m.animal, 1, 0, 'S', null);
+    c.style.cssText = 'width:56px;height:52px;image-rendering:pixelated;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);padding:4px'; ava.replaceWith(c);
+    document.getElementById('d-dec').addEventListener('click', () => { m.count = Math.max(0, m.count - 1); changed(); });
+    document.getElementById('d-inc').addEventListener('click', () => { m.count = Math.min(20, m.count + 1); changed(); });
+    document.getElementById('d-off').addEventListener('click', () => { m.off = !m.off; if (m.off) m.remote = false; changed(); });
+    document.getElementById('d-remote').addEventListener('click', () => { m.remote = !m.remote; if (m.remote) m.off = false; changed(); });
+    document.getElementById('d-animal').addEventListener('change', e => { m.animal = e.target.value; changed(); });
+    const msg = document.getElementById('d-msg');
+    const edit = () => {
+      const inp = document.createElement('input'); inp.className = 'msg-input'; inp.maxLength = 30; inp.value = m.msg || ''; inp.setAttribute('aria-label', '오늘의 한마디');
+      msg.replaceWith(inp); inp.focus(); inp.select();
+      let doneOnce = false;
+      const done = ok => { if (doneOnce) return; doneOnce = true; if (ok){ m.msg = inp.value.trim(); save(); } renderDetail(); };
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+      inp.addEventListener('blur', () => done(true));
+    };
+    msg.addEventListener('dblclick', edit);
+    msg.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); edit(); } });
+  }
+  function changed(){ save(); renderAll(); }
+  function renderAll(){ renderStats(); renderRoster(); renderDetail(); }
+  function select(id){ selected = id; renderRoster(); renderDetail(); }
+
+  cv.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect(), k = LW / r.width;
+    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+    let found = null;
+    team.forEach(m => {
+      const p = pos[m.id];
+      if (p && p.away){ const [sx, sy] = S(p.x, p.y, 24); if (Math.abs(x - sx) < 18 && Math.abs(y - sy) < 14) found = m.id; return; }
+      const h = hit[m.id]; if (h && x >= h[0] && x <= h[0] + h[2] && y >= h[1] && y <= h[1] + h[3]) found = m.id;
+    });
+    if (found) select(found);
+  });
+  cv.addEventListener('dblclick', e => {
+    const m = team.find(x => x.id === selected); if (!m) return;
+    const msg = document.getElementById('d-msg'); if (msg) msg.dispatchEvent(new MouseEvent('dblclick'));
+  });
+  showSay.addEventListener('change', placeOverlay);
+  document.getElementById('reset').addEventListener('click', () => {
+    team = SEED.map(m => Object.assign({}, m)); for (const k in walkers) delete walkers[k];
+    save(); ensureOverlay(); renderAll();
+  });
+
+  ensureOverlay();
+  renderAll();
+  requestAnimationFrame(frame);
+})();
+</script>

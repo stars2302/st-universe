@@ -1,0 +1,327 @@
+<!doctype html>
+<title>퍼블 일정외 놀이터</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=Silkscreen&display=swap">
+<style>
+/* Layout: 상단 요약 한 줄 + 팀원 카드 그리드. 카드마다 잔디 무대 위를 픽셀 동물이 상태에 맞춰 움직임 */
+:root{
+  --bg:#edf2ef; --card:#ffffff; --ink:#1f2a28; --muted:#5f6f6b; --line:#d5e0dc;
+  --grass:#d4e8cc; --grass-edge:#a9cf9b; --accent:#2f7a68;
+  --easy:#2f9e5f; --mid:#d39a17; --busy:#d9472f;
+  --f-display:"Jua","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --f-pixel:"Silkscreen","Noto Sans KR",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121817; --card:#1b2422; --ink:#e6efec; --muted:#9aaba6; --line:#2c3936;
+  --grass:#23382a; --grass-edge:#3b5e43; --accent:#6cc3ad;
+  --easy:#4cc27f; --mid:#e8b33a; --busy:#f06a52; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121817; --card:#1b2422; --ink:#e6efec; --muted:#9aaba6; --line:#2c3936;
+  --grass:#23382a; --grass-edge:#3b5e43; --accent:#6cc3ad;
+  --easy:#4cc27f; --mid:#e8b33a; --busy:#f06a52; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:20px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,4vw,34px);margin:0;line-height:1.15;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+.proto{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.summary{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:12px 16px}
+.summary b{font-weight:700}
+.summary .who{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;border-radius:999px;padding:2px 10px;background:color-mix(in srgb,var(--easy) 16%,transparent);color:var(--ink)}
+.chip.none{background:transparent;color:var(--muted);padding-left:0}
+.legend{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-head{display:flex;align-items:center;gap:8px;min-width:0}
+.name{font-family:var(--f-display);font-size:20px;border:1px solid transparent;background:transparent;color:var(--ink);
+  border-radius:8px;padding:2px 6px;margin-left:-6px;width:100%;min-width:0}
+.name:hover{border-color:var(--line)}
+.name:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.updated{font-size:12px;color:var(--muted);white-space:nowrap}
+.stage{position:relative;height:118px;border-radius:12px;overflow:hidden;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--st) 10%,var(--card)) 0 72%,var(--grass) 72% 100%);
+  box-shadow:inset 0 -3px 0 var(--grass-edge);transition:background .4s}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.bubble{position:absolute;top:6px;left:0;transform:translateX(-50%);background:var(--card);color:var(--ink);
+  border:2px solid var(--busy);border-radius:10px;padding:3px 9px;font-size:12.5px;font-weight:700;white-space:nowrap;
+  pointer-events:none;z-index:2}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:var(--card);
+  border-right:2px solid var(--busy);border-bottom:2px solid var(--busy);transform:translateX(-50%) rotate(45deg)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{font:inherit;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;
+  padding:7px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.seg button[aria-checked="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);font-weight:700}
+.seg button:focus-visible,.step:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.count-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.count-label{font-size:13px;color:var(--muted)}
+.count{font-family:var(--f-pixel);font-size:15px;font-variant-numeric:tabular-nums}
+.count.over{color:var(--busy)}
+.pips{display:flex;gap:3px}
+.pips span{width:10px;height:10px;border:1.5px solid var(--line);border-radius:2px}
+.pips span.on{background:var(--muted);border-color:var(--muted)}
+.pips.over span.on{background:var(--busy);border-color:var(--busy)}
+.demo{margin-left:auto;display:flex;align-items:center;gap:4px}
+.demo small{font-size:11px;color:var(--muted);margin-right:2px}
+.step{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.reset{font:inherit;font-size:12.5px;background:none;border:none;color:var(--accent);cursor:pointer;text-decoration:underline;padding:0}
+@media (prefers-reduced-motion: reduce){.stage{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>퍼블 일정외 놀이터</h1>
+      <p class="sub">서로 상태 보고, 여유 있으면 먼저 가져가기</p>
+    </div>
+    <span class="proto">프로토타입 · 예시 데이터</span>
+  </header>
+
+  <section class="summary" aria-live="polite">
+    <span><b>지금 일정외 가져갈 수 있는 사람</b></span>
+    <span class="who" id="free-list"></span>
+    <span class="legend">
+      <span><i style="background:var(--easy)"></i>원활</span>
+      <span><i style="background:var(--mid)"></i>중간</span>
+      <span><i style="background:var(--busy)"></i>바쁨</span>
+    </span>
+  </section>
+
+  <main class="grid" id="grid"></main>
+
+  <p class="note">상태는 본인이 직접 고르고, 오늘 일정외 개수는 나중에 노션에서 자동으로 들어옵니다. 지금은 +/− 버튼으로 흉내만 냅니다. 이 프로토타입에서 바꾼 내용은 내 브라우저에만 저장돼요. <button class="reset" id="reset">예시로 되돌리기</button></p>
+</div>
+
+<script>
+(function(){
+  const LIMIT = 5;
+  const STATUS = {
+    easy:{label:'원활', speed:0,   frameMs:700},
+    mid: {label:'중간', speed:30,  frameMs:240},
+    busy:{label:'바쁨', speed:118, frameMs:90}
+  };
+  const BASE_PAL = {o:'#3b2f2c', e:'#241b1b', p:'#f497a5', n:'#3b2f2c', s:'#5bb8f0'};
+  const ANIMALS = {
+    cat:    {label:'고양이', pal:{b:'#f2a65a', l:'#ffe6c7', d:'#d9823a'},
+      ears:['..o........o..','.obo......obo.','.obbo....obbo.','.obbboooobbbo.']},
+    rabbit: {label:'토끼', pal:{b:'#ece6e0', l:'#ffffff', d:'#cfc6be'},
+      ears:['...oo....oo...','..obpo..opbo..','..obpo..opbo..','.oobboooobboo.']},
+    bear:   {label:'곰', pal:{b:'#a06b45', l:'#e2c09a', d:'#6e4529'},
+      ears:['..............','.oo........oo.','obdo......odbo','obbboooooobbbo']},
+    hamster:{label:'햄스터', pal:{b:'#f3c47a', l:'#fff3dc', d:'#d79c45'},
+      ears:['..............','..............','..oo......oo..','.obboooooobbo.']},
+    dog:    {label:'강아지', pal:{b:'#d7a46f', l:'#f7e6d0', d:'#8b5a36'},
+      ears:['..............','...oooooooo...','..obbbbbbbbo..','.odbbbbbbbbdo.'],
+      patch:{4:'.odbbbbbbbbdo.',5:'odbbbbbbbbbbdo',6:'odbebbbbbbebdo'}}
+  };
+  const BODY = ['.obbbbbbbbbbo.','obbbbbbbbbbbbo','obbebbbbbbebbo','obpbbbnnbbbpbo','obbbbbbbbbbbbo',
+                '.obbbbbbbbbbo.','.obllllllllbo.','.obbllllllbbo.','..oobbbbbboo..'];
+  const LEGS = {A:['..obo....obo..','..oo......oo..'], B:['...obo..obo...','...oo....oo...']};
+  const PX = 5, SW = 14*PX, SH = 15*PX;
+
+  function rowsFor(key, frame){
+    const a = ANIMALS[key];
+    const rows = a.ears.concat(BODY, LEGS[frame]);
+    if (a.patch) for (const i in a.patch) rows[i] = a.patch[i];
+    return rows;
+  }
+  const spriteCache = {};
+  function sprite(key, frame, tint){
+    const id = key+frame+tint;
+    if (spriteCache[id]) return spriteCache[id];
+    const c = document.createElement('canvas'); c.width = SW; c.height = SH;
+    const x = c.getContext('2d');
+    const pal = Object.assign({}, BASE_PAL, ANIMALS[key].pal);
+    rowsFor(key, frame).forEach((row, r) => {
+      for (let i = 0; i < row.length; i++){
+        const ch = row[i]; if (ch === '.') continue;
+        x.fillStyle = pal[ch] || pal.b; x.fillRect(i*PX, r*PX, PX, PX);
+      }
+    });
+    if (tint){ x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(235,55,35,0.22)'; x.fillRect(0,0,SW,SH); }
+    return (spriteCache[id] = c);
+  }
+
+  const now = Date.now(), H = 3600e3;
+  const SEED = [
+    {id:'a', name:'퍼블 A', animal:'cat',     status:'mid',  count:3, updated:now - 2*H},
+    {id:'b', name:'퍼블 B', animal:'rabbit',  status:'easy', count:1, updated:now - 0.4*H},
+    {id:'c', name:'퍼블 C', animal:'bear',    status:'busy', count:6, updated:now - 4*H},
+    {id:'d', name:'퍼블 D', animal:'hamster', status:'easy', count:5, updated:now - 26*H},
+    {id:'e', name:'퍼블 E', animal:'dog',     status:'busy', count:2, updated:now - 0.8*H}
+  ];
+  const KEY = 'publ-kennel-v1';
+  let team;
+  try { team = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!Array.isArray(team) || team.length !== 5) team = SEED.map(m => Object.assign({}, m));
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(team)); } catch(e) {} }
+
+  function ago(t){
+    const m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return '방금 수정';
+    if (m < 60) return m + '분 전 수정';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + '시간 전 수정';
+    return Math.floor(h / 24) + '일 전 수정';
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const grid = document.getElementById('grid');
+  const views = [];
+
+  function build(){
+    grid.innerHTML = ''; views.length = 0;
+    team.forEach((m, idx) => {
+      const el = document.createElement('article');
+      el.className = 'card';
+      el.innerHTML = `
+        <div class="card-head">
+          <input class="name" id="name-${m.id}" aria-label="이름" maxlength="12">
+          <span class="updated"></span>
+        </div>
+        <div class="stage"><canvas></canvas><div class="bubble" hidden>일정외 너무 많이 했어요! 쉬세요!!</div></div>
+        <div class="seg" role="radiogroup" aria-label="내 상태">
+          ${Object.keys(STATUS).map(k => `<button type="button" role="radio" data-s="${k}" id="st-${m.id}-${k}" style="--c:var(--${k})"><i></i>${STATUS[k].label}</button>`).join('')}
+        </div>
+        <div class="count-row">
+          <span class="count-label">오늘 일정외</span>
+          <span class="count"></span>
+          <span class="pips">${'<span></span>'.repeat(LIMIT)}</span>
+          <span class="demo"><small>데모</small>
+            <button class="step" type="button" data-d="-1" id="dec-${m.id}" aria-label="개수 줄이기">−</button>
+            <button class="step" type="button" data-d="1" id="inc-${m.id}" aria-label="개수 늘리기">+</button>
+          </span>
+        </div>
+        <div class="foot">
+          <span>캐릭터</span>
+          <select id="animal-${m.id}" aria-label="캐릭터">${Object.keys(ANIMALS).map(k => `<option value="${k}">${ANIMALS[k].label}</option>`).join('')}</select>
+        </div>`;
+      grid.appendChild(el);
+      const v = {
+        m, el, canvas: el.querySelector('canvas'), bubble: el.querySelector('.bubble'),
+        stage: el.querySelector('.stage'), x: 20 + idx*37, dir: idx % 2 ? -1 : 1, frame:'A', ft:0, w:300
+      };
+      const name = el.querySelector('.name');
+      name.value = m.name;
+      name.addEventListener('change', () => { m.name = name.value.trim() || m.name; name.value = m.name; save(); renderSummary(); });
+      el.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+        m.status = b.dataset.s; m.updated = Date.now(); save(); paint(v); renderSummary();
+      }));
+      el.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => {
+        m.count = Math.max(0, Math.min(12, m.count + Number(b.dataset.d))); save(); paint(v); renderSummary();
+      }));
+      const sel = el.querySelector('select');
+      sel.value = m.animal;
+      sel.addEventListener('change', () => { m.animal = sel.value; save(); });
+      views.push(v);
+      paint(v);
+    });
+    sizeAll();
+    renderSummary();
+  }
+
+  function paint(v){
+    const m = v.m;
+    v.stage.style.setProperty('--st', `var(--${m.status})`);
+    v.el.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.s === m.status)));
+    v.el.querySelector('.updated').textContent = ago(m.updated);
+    const over = m.count >= LIMIT;
+    const c = v.el.querySelector('.count'); c.textContent = m.count + '개'; c.classList.toggle('over', over);
+    const pips = v.el.querySelector('.pips'); pips.classList.toggle('over', over);
+    pips.querySelectorAll('span').forEach((p, i) => p.classList.toggle('on', i < m.count));
+    v.bubble.hidden = !over;
+  }
+
+  function renderSummary(){
+    const list = document.getElementById('free-list');
+    const free = team.filter(m => m.status === 'easy' && m.count < LIMIT);
+    list.innerHTML = free.length
+      ? free.map(m => `<span class="chip">${m.name.replace(/[<>&]/g,'')}</span>`).join('')
+      : '<span class="chip none">지금은 없어요</span>';
+  }
+
+  function sizeAll(){
+    views.forEach(v => {
+      const r = v.stage.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      v.w = r.width; v.h = r.height;
+      v.canvas.width = Math.round(r.width * dpr); v.canvas.height = Math.round(r.height * dpr);
+      const ctx = v.canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled = false;
+      v.x = Math.min(v.x, Math.max(0, v.w - SW));
+    });
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(sizeAll).observe(grid); else addEventListener('resize', sizeAll);
+
+  let last = performance.now();
+  function tick(t){
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    views.forEach(v => draw(v, t, dt));
+    requestAnimationFrame(tick);
+  }
+
+  function draw(v, t, dt){
+    const m = v.m, S = STATUS[m.status], ctx = v.canvas.getContext('2d');
+    if (!v.w) return;
+    const ground = Math.round(v.h * 0.72) + 6;
+    if (!reduce){
+      v.x += v.dir * S.speed * dt;
+      if (v.x < 4){ v.x = 4; v.dir = 1; }
+      if (v.x > v.w - SW - 4){ v.x = v.w - SW - 4; v.dir = -1; }
+      v.ft += dt * 1000;
+      if (v.ft > S.frameMs){ v.ft = 0; v.frame = (m.status === 'easy') ? 'A' : (v.frame === 'A' ? 'B' : 'A'); }
+    }
+    let bob = 0;
+    if (!reduce){
+      if (m.status === 'easy') bob = Math.round(Math.sin(t / 600) * 2);
+      if (m.status === 'busy') bob = v.frame === 'A' ? -3 : 0;
+    }
+    const y = ground - SH + bob;
+    const x = Math.round(v.x);
+    ctx.clearRect(0, 0, v.w, v.h);
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(x + 12, ground - 2, SW - 24, 4);
+    ctx.drawImage(sprite(m.animal, v.frame, m.status === 'busy'), x, y);
+    // effects
+    if (m.status === 'busy'){
+      const phase = Math.floor(t / 160) % 2;
+      ctx.fillStyle = BASE_PAL.s;
+      const sx = v.dir > 0 ? x - 6 : x + SW + 2;
+      ctx.fillRect(sx, y + 22 + phase*6, 4, 6); ctx.fillRect(sx + (v.dir > 0 ? -6 : 6), y + 30 - phase*4, 3, 4);
+    } else if (m.status === 'easy'){
+      const k = reduce ? 0.5 : (t / 2200) % 1;
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted') || '#888';
+      ctx.font = '12px Silkscreen, monospace';
+      ctx.fillText('z', x + SW - 6, y + 4 - k*14);
+      ctx.font = '9px Silkscreen, monospace';
+      ctx.fillText('z', x + SW + 4, y - 6 - k*14);
+      ctx.globalAlpha = 1;
+    }
+    if (!v.bubble.hidden){
+      const half = v.bubble.offsetWidth / 2;
+      const cx = Math.max(half + 4, Math.min(v.w - half - 4, x + SW/2));
+      v.bubble.style.left = cx + 'px';
+    }
+  }
+
+  setInterval(() => views.forEach(v => v.el.querySelector('.updated').textContent = ago(v.m.updated)), 30000);
+  document.getElementById('reset').addEventListener('click', () => {
+    team = SEED.map(m => Object.assign({}, m, {updated: m.updated}));
+    save(); build();
+  });
+
+  build();
+  requestAnimationFrame(tick);
+})();
+</script>

@@ -1,0 +1,661 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>퍼블 오피스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700&display=swap">
+<style>
+/* Layout: 화면 전체가 미니맵. 오른쪽 아래에 확대·축소 버튼만 띄움. 한 가지 그림 세계로 고정된 화면이라 다크 모드를 따로 두지 않음 */
+:root{ --sky:#a8d6fb; --ink:#1d2430; --paper:#ffffff; --easy:#2f9e5f; --mid:#d39a17; --busy:#d9472f; --off:#7b88a8; --remote:#8a6fd1; color-scheme:light }
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);overflow:hidden;font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
+#view.drag{cursor:grabbing}
+#overlay{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;
+  background:rgba(20,24,32,.8);color:#fff;display:flex;align-items:center;gap:4px}
+.tag i{width:7px;height:7px;border-radius:2px;background:var(--c)}
+.tag.sel{background:#3b6fd8}
+.say{position:absolute;transform:translate(-50%,-100%);max-width:180px;font-size:12.5px;line-height:1.35;padding:5px 10px;border-radius:10px;
+  background:var(--paper);color:var(--ink);border:2px solid var(--ink);text-align:center;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 2px 0 var(--ink)}
+.say::after{content:"";position:absolute;left:50%;bottom:-6px;width:8px;height:8px;background:var(--paper);border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+.away{position:absolute;transform:translate(-50%,-100%);font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:#fff6d6;color:#7a5a12;border:2px solid #c9a23a}
+.away.remote{background:#efe9ff;color:#4f3a9a;border-color:#8a6fd1}
+.zoom{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+.zoom button{width:42px;height:42px;border-radius:10px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:700 18px/1 "Noto Sans KR",sans-serif;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.zoom button.fit{font-size:12px}
+.zoom button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.zoom button:focus-visible{outline:3px solid #3b6fd8;outline-offset:2px}
+</style>
+
+<canvas id="view" role="img" aria-label="퍼블 팀 사무실 미니맵. 휠로 확대·축소, 드래그로 이동, 캐릭터를 누르면 한마디가 보여요"></canvas>
+<div id="overlay"></div>
+<div class="zoom">
+  <button type="button" id="zin" aria-label="확대">+</button>
+  <button type="button" id="zout" aria-label="축소">−</button>
+  <button type="button" id="zfit" class="fit" aria-label="전체 보기">전체</button>
+</div>
+
+<script>
+(function(){
+  // =====================================================================
+  //  팀원 설정 — 개성은 여기만 고치면 반영돼요
+  //  animal   : cat, fox, rabbit, bear, koala, hamster, dog, chick
+  //  fur      : 털색 (생략하면 동물 기본색)        shirt : 옷 색
+  //  acc      : 액세서리 glasses, sunglasses, headphones, beanie, cap, ribbon, flower, tie, scarf
+  //  deskItems: 책상 소품 plant, cactus, figure, books, dual, snack, tumbler, lamp
+  //  count    : 오늘 업무 개수 (0~1 여유, 2~4 업무 중, 5+ 바쁨)   off: 휴가   remote: 재택
+  // =====================================================================
+  const MEMBERS = [
+    {id:'gs', name:'광식', role:'팀장', desk:'R2a', animal:'bear',    shirt:'#2f4b7c', acc:['tie'],          deskItems:['books', 'tumbler'], count:2, msg:'다들 화이팅!'},
+    {id:'ne', name:'노을',              desk:'R3a', animal:'fox',     shirt:'#2a9d8f', acc:['headphones'],   deskItems:['plant'],            count:4, msg:'오늘 점심 뭐 먹지'},
+    {id:'sy', name:'서영',              desk:'R4a', animal:'koala',   shirt:'#a78bfa', acc:['glasses'],      deskItems:['figure', 'snack'],  count:3, msg:'사무실 미니맵 만드는 중'},
+    {id:'wo', name:'웅',                desk:'R5a', animal:'dog',     shirt:'#4caf50', acc:['cap'],          deskItems:['dual'],             count:0, msg:'커피 수혈 중'},
+    {id:'sg', name:'솔길',              desk:'L2a', animal:'fox',     shirt:'#e76f51', acc:[],               deskItems:['cactus'],           count:0, off:true, msg:'휴가 중이에요'},
+    {id:'ym', name:'유민',              desk:'L2b', animal:'cat',     shirt:'#e63946', acc:['headphones'],   deskItems:['dual', 'snack'],    count:6, msg:'살려주세요'},
+    {id:'ks', name:'권수',              desk:'L3a', animal:'dog',     shirt:'#6c757d', acc:[],               deskItems:['snack', 'tumbler'], count:1, msg:'간식 있어요'},
+    {id:'so', name:'소연',              desk:'L3b', animal:'chick',   shirt:'#f4a261', acc:['ribbon'],       deskItems:['plant'],            count:2, remote:true, msg:'집에서 일하는 중'},
+    {id:'si', name:'시연',              desk:'L4a', animal:'cat',     shirt:'#ff8fab', acc:['ribbon'],       deskItems:['plant', 'figure'],  count:0, msg:'오후도 힘내요'},
+    {id:'hj', name:'화진',              desk:'L4b', animal:'hamster', shirt:'#ffd166', acc:['glasses'],      deskItems:['books'],            count:5, msg:'키보드가 뜨거워요'},
+    {id:'mj', name:'미진',              desk:'L5a', animal:'hamster', shirt:'#80cbc4', acc:['flower'],       deskItems:['cactus', 'lamp'],   count:3, msg:'집중 모드'},
+    {id:'hr', name:'혜림',              desk:'L5b', animal:'rabbit',  shirt:'#90caf9', acc:['scarf'],        deskItems:['figure', 'plant'],  count:2, msg:'일정외 환영합니다~'}
+  ];
+  MEMBERS.forEach(m => { m.deskItems = (m.deskItems || []).filter(k => k !== 'dual'); m.deskItems.unshift('dual'); });
+  const stateOf = m => m.off ? 'off' : m.remote ? 'remote' : m.count >= 5 ? 'busy' : m.count >= 2 ? 'mid' : 'easy';
+  const STATE_COL = {easy:'#2f9e5f', mid:'#d39a17', busy:'#d9472f', off:'#7b88a8', remote:'#8a6fd1'};
+
+  // ---------- 자리 (자리표 그대로, 모두 화면 쪽을 보고 앉음) ----------
+  const ROWX = [2.4, 4.4, 6.4, 8.4, 10.4, 12.4];
+  const DESKS = [];
+  ROWX.forEach((x, r) => {
+    if (r < 4) DESKS.push({id:'R' + r + 'b', x, y:1.9, face:'front'});
+    DESKS.push({id:'R' + r + 'a', x, y:3.6, face:'front'});
+    DESKS.push({id:'L' + r + 'b', x, y:7.0, face:'front'});
+    DESKS.push({id:'L' + r + 'a', x, y:8.7, face:'front'});
+  });
+  const deskOf = id => DESKS.find(d => d.id === id);
+  const ownerOf = id => MEMBERS.find(m => m.desk === id);
+  const seatOf = dk => dk.face === 'front' ? [dk.x + 0.9, dk.y - 0.45] : [dk.x + 0.9, dk.y + 1.45];
+
+  // ---------- 색 도우미 ----------
+  function shade(hex, t){
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g2 = (n >> 8) & 255, b = n & 255;
+    const f = v => Math.max(0, Math.min(255, Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t)));
+    return '#' + [f(r), f(g2), f(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ---------- 캐릭터 (24 x 28 도트, 부품식) ----------
+  const ANIMALS = {
+    cat:    {fur:'#f2a65a', dark:'#a8602a', light:'#ffe6c7', inner:'#f497a5', ears:'tri',   face:'cat'},
+    fox:    {fur:'#e8743b', dark:'#8f3c18', light:'#fff4ea', inner:'#5a2a18', ears:'tri',   face:'fox'},
+    rabbit: {fur:'#f1ece6', dark:'#9c9189', light:'#ffffff', inner:'#f6a8b6', ears:'long',  face:'cat'},
+    bear:   {fur:'#a06b45', dark:'#5a361e', light:'#e2c09a', inner:'#7a4e2d', ears:'round', face:'muzzle'},
+    koala:  {fur:'#9aa3ad', dark:'#59616b', light:'#e6e9ec', inner:'#f2dce1', ears:'big',   face:'koala'},
+    hamster:{fur:'#f3c47a', dark:'#a8742a', light:'#fff3dc', inner:'#f497a5', ears:'small', face:'muzzle'},
+    dog:    {fur:'#d7a46f', dark:'#7d4f2e', light:'#f7e6d0', inner:'#8b5a36', ears:'flop',  face:'muzzle'},
+    chick:  {fur:'#ffd84a', dark:'#b8890e', light:'#fff6c9', inner:'#ff9a3c', ears:'tuft',  face:'beak'}
+  };
+  const TRI = [[1, 5, 5], [2, 4, 6], [3, 4, 7], [4, 3, 8], [5, 3, 9], [6, 3, 9]];
+
+  function drawChar(c, m, ox, oy, o){
+    const A = ANIMALS[m.animal] || ANIMALS.cat;
+    const fur = m.fur || A.fur, dark = m.fur ? shade(m.fur, -0.5) : A.dark, light = A.light, inner = A.inner;
+    const shirt = m.shirt || '#5b7fd1', shirtD = shade(shirt, -0.35), shirtL = shade(shirt, 0.3);
+    const furL = shade(fur, 0.28), furS = shade(fur, -0.14);
+    const acc = m.acc || [], back = o.back;
+    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(ox + x, oy + y, w, h); };
+    const blob = (x, y, w, h, fill, out) => { R(x + 1, y, w - 2, h, out); R(x, y + 1, w, h - 2, out); R(x + 1, y + 1, w - 2, h - 2, fill); };
+
+    // 귀 (머리 뒤)
+    if (A.ears === 'tri'){
+      TRI.forEach(([y, x0, x1]) => {
+        [[x0, x1], [23 - x1, 23 - x0]].forEach(([a, b]) => {
+          R(a, y, b - a + 1, 1, dark);
+          if (y >= 2 && b - a >= 2) R(a + 1, y, b - a - 1, 1, fur);
+          if (!back && y >= 3 && b - a >= 4) R(a + 2, y, b - a - 3, 1, inner);
+        });
+      });
+    } else if (A.ears === 'long'){
+      blob(4, -8, 6, 15, fur, dark); blob(14, -8, 6, 15, fur, dark);
+      if (!back){ R(6, -6, 2, 10, inner); R(16, -6, 2, 10, inner); }
+    } else if (A.ears === 'round'){
+      blob(2, 2, 7, 7, fur, dark); blob(15, 2, 7, 7, fur, dark);
+      if (!back){ R(4, 4, 3, 3, inner); R(17, 4, 3, 3, inner); }
+    } else if (A.ears === 'big'){
+      blob(0, 3, 9, 9, fur, dark); blob(15, 3, 9, 9, fur, dark);
+      R(2, 5, 5, 5, back ? furS : light); R(17, 5, 5, 5, back ? furS : light);
+    } else if (A.ears === 'small'){
+      blob(4, 3, 5, 5, fur, dark); blob(15, 3, 5, 5, fur, dark);
+      if (!back){ R(5, 4, 3, 3, inner); R(16, 4, 3, 3, inner); }
+    }
+
+    // 머리
+    blob(2, 5, 20, 16, fur, dark);
+    R(4, 6, 4, 1, furL); R(3, 7, 2, 2, furL);
+    R(3, 18, 18, 2, furS);
+    if (A.ears === 'tuft'){ R(11, 1, 1, 5, dark); R(12, 0, 1, 5, dark); R(10, 3, 1, 3, dark); R(13, 2, 1, 3, fur); }
+
+    if (!back){
+      // 얼굴
+      if (A.face === 'muzzle'){ R(8, 14, 8, 5, light); R(7, 15, 10, 3, light); }
+      if (A.face === 'cat'){ R(9, 15, 6, 3, light); }
+      if (A.face === 'fox'){ R(3, 15, 6, 4, light); R(15, 15, 6, 4, light); R(9, 16, 6, 3, light); }
+      if (A.face === 'koala'){ R(8, 15, 8, 4, light); }
+      if (o.blink){ R(6, 13, 3, 1, '#2a1d1d'); R(15, 13, 3, 1, '#2a1d1d'); }
+      else { R(6, 11, 3, 3, '#2a1d1d'); R(15, 11, 3, 3, '#2a1d1d'); R(6, 11, 1, 1, '#ffffff'); R(15, 11, 1, 1, '#ffffff'); }
+      R(4, 15, 3, 1, '#f58ea0'); R(17, 15, 3, 1, '#f58ea0');
+      if (A.face === 'koala'){ R(10, 13, 4, 4, '#3a3a44'); R(10, 13, 1, 1, '#6a6a78'); }
+      else if (A.face === 'beak'){ R(10, 14, 4, 2, '#ff9a3c'); R(11, 16, 2, 1, '#e07a1f'); }
+      else {
+        R(11, 14, 2, 1, '#3a2422');
+        R(10, 16, 1, 1, '#3a2422'); R(11, 17, 2, 1, '#3a2422'); R(13, 16, 1, 1, '#3a2422');
+      }
+    } else {
+      R(9, 9, 6, 1, furL); R(11, 8, 2, 1, furS);
+    }
+    if (A.ears === 'flop'){ blob(0, 7, 5, 11, dark, shade(dark, -0.4)); blob(19, 7, 5, 11, dark, shade(dark, -0.4)); }
+
+    // 머리 액세서리
+    if (acc.includes('beanie')){ blob(3, 1, 18, 9, '#e63946', '#8c1c25'); R(3, 7, 18, 2, '#ff6b74'); R(11, -1, 2, 2, '#ffffff'); }
+    if (acc.includes('cap')){
+      blob(4, 2, 16, 7, '#264653', '#132730'); R(6, 3, 4, 1, '#3d6a7c');
+      if (!back) R(1, 7, 11, 2, '#132730'); else R(9, 7, 6, 1, '#d9d9d9');
+    }
+    if (acc.includes('headphones')){
+      R(5, 2, 14, 1, '#2d2d35'); R(3, 3, 2, 3, '#2d2d35'); R(19, 3, 2, 3, '#2d2d35');
+      blob(0, 9, 4, 8, '#ef476f', '#2d2d35'); blob(20, 9, 4, 8, '#ef476f', '#2d2d35');
+    }
+    if (acc.includes('ribbon')){ R(15, 3, 3, 3, '#ff6fa0'); R(19, 3, 3, 3, '#ff6fa0'); R(18, 4, 1, 1, '#d94a7a'); R(15, 3, 1, 1, '#ffb3cc'); }
+    if (acc.includes('flower')){ R(16, 3, 3, 1, '#ffffff'); R(16, 5, 3, 1, '#ffffff'); R(15, 4, 1, 1, '#ffffff'); R(19, 4, 1, 1, '#ffffff'); R(16, 4, 3, 1, '#ffd84a'); }
+    if (!back && acc.includes('glasses')){
+      const gc = '#2d2d35';
+      [5, 14].forEach(x => {
+        R(x, 10, 5, 1, gc); R(x, 14, 5, 1, gc); R(x, 10, 1, 5, gc); R(x + 4, 10, 1, 5, gc);
+        R(x + 1, 11, 3, 3, '#e3f2ff');
+        if (o.blink) R(x + 1, 13, 3, 1, '#2a1d1d'); else { R(x + 2, 12, 2, 2, '#2a1d1d'); R(x + 2, 12, 1, 1, '#ffffff'); }
+      });
+      R(10, 11, 4, 1, gc);
+    }
+    if (!back && acc.includes('sunglasses')){ R(5, 10, 6, 4, '#1b1b22'); R(13, 10, 6, 4, '#1b1b22'); R(11, 11, 2, 1, '#1b1b22'); R(6, 11, 2, 1, '#5a5a70'); R(14, 11, 2, 1, '#5a5a70'); }
+
+    // 몸 + 팔
+    blob(5, 20, 14, 8, shirt, shirtD);
+    R(7, 22, 1, 4, shirtL);
+    if (!back){ R(10, 21, 4, 1, light); R(9, 21, 1, 1, shirtL); R(14, 21, 1, 1, shirtL); }
+    if (acc.includes('tie') && !back){ R(11, 21, 2, 1, '#c0392b'); R(11, 22, 2, 4, '#e74c3c'); R(11, 26, 2, 1, '#c0392b'); }
+    if (acc.includes('scarf')){ R(5, 20, 14, 2, '#f28482'); R(6, 20, 12, 1, '#f6a5a3'); if (!back) R(14, 22, 2, 4, '#f28482'); }
+    const lu = o.paw === 1 ? 2 : 0, ru = o.paw === 2 ? 2 : 0;
+    blob(2, 21 - lu, 5, 6, fur, dark); blob(17, 21 - ru, 5, 6, fur, dark);
+    if (!back){ R(3, 25 - lu, 3, 1, light); R(18, 25 - ru, 3, 1, light); }
+  }
+
+  const charCache = new Map();
+  function charSprite(m, back, paw, blink, tint){
+    const key = [m.animal, m.fur || '', m.shirt || '', (m.acc || []).join(','), back ? 1 : 0, paw, blink ? 1 : 0, tint ? 1 : 0].join('|');
+    let cv2 = charCache.get(key); if (cv2) return cv2;
+    cv2 = document.createElement('canvas'); cv2.width = 28; cv2.height = 40;
+    const x = cv2.getContext('2d');
+    drawChar(x, m, 2, 10, {back, paw, blink});
+    if (tint){ x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(235,60,40,0.2)'; x.fillRect(0, 0, 28, 40); }
+    charCache.set(key, cv2); return cv2;
+  }
+
+  // ---------- 아이소메트릭 월드 (2배 해상도) ----------
+  const WW = 1200, WHH = 780, TW = 28, TH = 14, HM = 2, GX = 22, GY = 12, WH = 56, OX = 452, OY = 190;
+  const S = (x, y, h) => [Math.round(OX + (x - y) * TW), Math.round(OY + (x + y) * TH - (h || 0) * HM)];
+  let g;
+  function poly(pts, fill){
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath(); g.fillStyle = fill; g.fill();
+  }
+  function box(x, y, w, d, h, c, z){
+    z = z || 0;
+    const A = S(x, y, z + h), B = S(x + w, y, z + h), C = S(x + w, y + d, z + h), D = S(x, y + d, z + h);
+    const Bb = S(x + w, y, z), Cb = S(x + w, y + d, z), Db = S(x, y + d, z);
+    poly([D, C, Cb, Db], c[1]); poly([B, C, Cb, Bb], c[2]); poly([A, B, C, D], c[0]);
+  }
+  const faceL = (y0, y1, h0, h1, col) => poly([S(0, y0, h0), S(0, y1, h0), S(0, y1, h1), S(0, y0, h1)], col);
+  const faceR = (x0, x1, h0, h1, col) => poly([S(x0, 0, h0), S(x1, 0, h0), S(x1, 0, h1), S(x0, 0, h1)], col);
+  function circ(cx, cy, r, col){ g.fillStyle = col; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); }
+  function ell(cx, cy, rx, ry, col){ g.fillStyle = col; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
+  const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+
+  // ---------- 바깥 ----------
+  function tree(x, y, size){
+    const [sx, sy] = S(x, y), k = size || 1;
+    ell(sx, sy, 22 * k, 9 * k, 'rgba(0,0,0,0.16)');
+    px(sx - 4, sy - 30 * k, 8, 30 * k, '#6b4226'); px(sx - 4, sy - 30 * k, 3, 30 * k, '#8a5a35');
+    circ(sx, sy - 52 * k, 27 * k, '#1f5e2c');
+    circ(sx - 16 * k, sy - 40 * k, 18 * k, '#1f5e2c'); circ(sx + 16 * k, sy - 40 * k, 18 * k, '#1f5e2c');
+    circ(sx, sy - 52 * k, 25 * k, '#2f7d3b');
+    circ(sx - 15 * k, sy - 40 * k, 16 * k, '#2f7d3b'); circ(sx + 15 * k, sy - 40 * k, 16 * k, '#2f7d3b');
+    circ(sx - 6 * k, sy - 60 * k, 14 * k, '#43a04d'); circ(sx + 10 * k, sy - 48 * k, 10 * k, '#43a04d'); circ(sx - 16 * k, sy - 44 * k, 8 * k, '#43a04d');
+    circ(sx - 10 * k, sy - 66 * k, 6 * k, '#62c06a'); circ(sx + 12 * k, sy - 54 * k, 4 * k, '#62c06a'); circ(sx - 20 * k, sy - 46 * k, 3 * k, '#62c06a');
+  }
+  function bush(x, y){
+    const [sx, sy] = S(x, y);
+    ell(sx, sy + 2, 26, 9, 'rgba(0,0,0,0.15)');
+    circ(sx - 14, sy - 8, 12, '#2a6e35'); circ(sx + 14, sy - 8, 12, '#2a6e35'); circ(sx, sy - 14, 15, '#2a6e35');
+    circ(sx - 13, sy - 9, 10, '#3d8f47'); circ(sx + 13, sy - 9, 10, '#3d8f47'); circ(sx, sy - 15, 13, '#3d8f47');
+    circ(sx - 4, sy - 20, 5, '#5cb365');
+    [[-16, -12], [-6, -22], [8, -16], [17, -9], [2, -8], [-10, -4]].forEach(([dx, dy], i) => { px(sx + dx, sy + dy, 3, 3, i % 2 ? '#ffffff' : '#ffb3c7'); px(sx + dx + 1, sy + dy + 1, 1, 1, '#ffd84a'); });
+  }
+  function streetLamp(x, y){
+    const [sx, sy] = S(x, y);
+    ell(sx, sy, 8, 3, 'rgba(0,0,0,0.2)');
+    px(sx - 2, sy - 70, 4, 70, '#2d2f36'); px(sx - 4, sy - 6, 8, 6, '#2d2f36');
+    px(sx - 7, sy - 84, 14, 14, '#2d2f36'); px(sx - 5, sy - 82, 10, 10, '#fff3b0'); px(sx - 8, sy - 86, 16, 3, '#2d2f36');
+  }
+  function car(x, y, col){
+    box(x, y, 1.5, 0.75, 5, [col, shade(col, -0.25), shade(col, -0.4)]);
+    box(x + 0.35, y + 0.06, 0.75, 0.63, 4, ['#cfe8ff', '#8ec5ff', '#6aa9e8'], 5);
+    box(x + 0.6, y + 0.25, 0.25, 0.25, 1, ['#ffffff', '#ddd', '#ccc'], 9);
+    [[x + 0.25, y + 0.75], [x + 1.15, y + 0.75]].forEach(([a, b]) => { const [sx, sy] = S(a, b, 1); ell(sx, sy, 5, 4, '#1f1f24'); });
+  }
+
+  // ---------- 고정 배경 레이어 ----------
+  function drawBackStatic(){
+    const sky = g.createLinearGradient(0, 0, 0, WHH);
+    sky.addColorStop(0, '#7fbcf5'); sky.addColorStop(1, '#cfe8fd');
+    g.fillStyle = sky; g.fillRect(0, 0, WW, WHH);
+    poly([S(-9, -9), S(GX + 9, -9), S(GX + 9, GY + 9), S(-9, GY + 9)], '#6dbb55');
+    for (let i = 0; i < 420; i++){
+      const x = -8.5 + (i * 7.37) % (GX + 17), y = -8.5 + (i * 4.91) % (GY + 17);
+      if (x > -0.6 && x < GX + 0.6 && y > -0.6 && y < GY + 0.6) continue;
+      const [sx, sy] = S(x, y); px(sx, sy, i % 4 ? 3 : 2, 2, i % 3 ? '#5eab48' : '#86cd6c');
+      if (i % 29 === 0){ px(sx + 6, sy - 2, 2, 2, '#ffffff'); px(sx + 7, sy - 1, 1, 1, '#ffd84a'); }
+    }
+    // 보도 + 도로
+    poly([S(-9, GY + 0.6), S(GX + 2.2, GY + 0.6), S(GX + 2.2, GY + 2.3), S(-9, GY + 2.3)], '#c9c6be');
+    poly([S(GX + 0.6, -9), S(GX + 2.2, -9), S(GX + 2.2, GY + 2.3), S(GX + 0.6, GY + 2.3)], '#c9c6be');
+    for (let x = -8; x < GX + 2; x += 0.8){ const a = S(x, GY + 0.6), b = S(x, GY + 2.3); g.strokeStyle = 'rgba(120,115,105,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    for (let y = -8; y < GY + 2; y += 0.8){ const a = S(GX + 0.6, y), b = S(GX + 2.2, y); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    poly([S(-9, GY + 2.3), S(GX + 9, GY + 2.3), S(GX + 9, GY + 4.6), S(-9, GY + 4.6)], '#4a4e57');
+    poly([S(-9, GY + 2.3), S(GX + 9, GY + 2.3), S(GX + 9, GY + 2.45), S(-9, GY + 2.45)], '#8a8d94');
+    for (let x = -8; x < GX + 8; x += 1.6) poly([S(x, GY + 3.4), S(x + 0.8, GY + 3.4), S(x + 0.8, GY + 3.5), S(x, GY + 3.5)], '#f4d35e');
+    [[-2.6, 1], [-2.9, 4.6], [-2.4, 8.2], [-2.8, 11.8], [1.8, -2.6], [6, -2.9], [10.2, -2.5], [14.6, -2.9], [18.8, -2.6], [22.6, -2.4]].forEach(t => tree(t[0], t[1], 1));
+    drawFloor(); drawWalls();
+  }
+  function drawFloor(){
+    const planks = ['#d8a468', '#cf9a5d', '#d3a063'];
+    for (let x = 0; x < GX; x++) for (let y = 0; y < GY; y++){
+      for (let k = 0; k < 3; k++){
+        const y0 = y + k / 3, y1 = y + (k + 1) / 3;
+        poly([S(x, y0), S(x + 1, y0), S(x + 1, y1), S(x, y1)], planks[(x * 7 + y * 5 + k * 3) % 3]);
+      }
+      g.strokeStyle = 'rgba(110,62,25,0.28)'; g.lineWidth = 1;
+      for (let k = 1; k < 3; k++){ const a = S(x, y + k / 3), b = S(x + 1, y + k / 3); g.beginPath(); g.moveTo(a[0], a[1] + 0.5); g.lineTo(b[0], b[1] + 0.5); g.stroke(); }
+      const a = S(x + ((x * 3 + y) % 2 ? 0.45 : 0.75), y), b = S(x + ((x * 3 + y) % 2 ? 0.45 : 0.75), y + 1 / 3);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    }
+    // 창문 햇빛
+    [[1.2, 3], [6.2, 8]].forEach(([a, b]) => poly([S(0, a), S(0, b), S(2.4, b + 1), S(2.4, a + 1)], 'rgba(255,248,210,0.16)'));
+    [[3, 4.8], [7.4, 9.2], [15.6, 17.4]].forEach(([a, b]) => poly([S(a, 0), S(b, 0), S(b + 1, 2.2), S(a + 1, 2.2)], 'rgba(255,248,210,0.16)'));
+    // 라운지 러그
+    poly([S(17.3, 7.8), S(20.6, 7.8), S(20.6, 11.2), S(17.3, 11.2)], '#efe3cb');
+    poly([S(17.6, 8.1), S(20.3, 8.1), S(20.3, 10.9), S(17.6, 10.9)], '#c9ad7c');
+    poly([S(18, 8.5), S(19.9, 8.5), S(19.9, 10.5), S(18, 10.5)], '#e3c995');
+    // 회의 러그
+    poly([S(17.4, 2.6), S(21.6, 2.6), S(21.6, 6.2), S(17.4, 6.2)], '#a9c1e0');
+    poly([S(17.6, 2.8), S(21.4, 2.8), S(21.4, 6), S(17.6, 6)], '#bcd0ea');
+    // 통로 카펫
+    poly([S(0.6, 4.85), S(14.6, 4.85), S(14.6, 6.15), S(0.6, 6.15)], '#8e9aa8');
+    poly([S(0.7, 4.95), S(14.5, 4.95), S(14.5, 6.05), S(0.7, 6.05)], '#a3aebb');
+  }
+  function drawWalls(){
+    faceL(0, GY, 0, WH, '#f2d6d0'); faceR(0, GX, 0, WH, '#ebc7c0');
+    // 아래 패널
+    faceL(0, GY, 0, 15, '#e3b6ae'); faceR(0, GX, 0, 15, '#dba9a1');
+    faceL(0, GY, 15, 16, '#ffffff'); faceR(0, GX, 15, 16, '#ffffff');
+    g.fillStyle = 'rgba(180,110,110,0.28)';
+    for (let y = 0.25; y < GY; y += 0.25){ const [sx, sy] = S(0, y, WH); g.fillRect(sx, sy + 2, 1, (WH - 17) * HM); }
+    for (let x = 0.25; x < GX; x += 0.25){ const [sx, sy] = S(x, 0, WH); g.fillRect(sx, sy + 2, 1, (WH - 17) * HM); }
+    g.fillStyle = 'rgba(150,80,80,0.3)';
+    for (let y = 0.7; y < GY; y += 1.4){ const [sx, sy] = S(0, y, 15); g.fillRect(sx, sy + 3, 1, 22); }
+    for (let x = 0.7; x < GX; x += 1.4){ const [sx, sy] = S(x, 0, 15); g.fillRect(sx, sy + 3, 1, 22); }
+    faceL(0, GY, 0, 3, '#8a4f49'); faceR(0, GX, 0, 3, '#7f4842');
+    // 창문 (커튼, 창틀, 유리)
+    const winL = (a, b) => {
+      faceL(a - 0.3, a, 20, 50, '#f7a8a8'); faceL(b, b + 0.3, 20, 50, '#f7a8a8'); faceL(a - 0.3, a - 0.2, 20, 50, '#e88d8d'); faceL(b + 0.2, b + 0.3, 20, 50, '#e88d8d');
+      faceL(a, b, 22, 47, '#ffffff'); faceL(a + 0.12, b - 0.12, 24, 45, '#9fd3ff'); faceL(a + 0.12, b - 0.12, 38, 45, '#c6e6ff');
+      faceL((a + b) / 2 - 0.05, (a + b) / 2 + 0.05, 24, 45, '#ffffff'); faceL(a + 0.12, b - 0.12, 34, 35, '#ffffff');
+      faceL(a - 0.1, b + 0.1, 21, 22.5, '#e9e9ef');
+      faceL(a + 0.3, a + 0.6, 26, 33, 'rgba(255,255,255,0.5)');
+    };
+    const winR = (a, b) => {
+      faceR(a - 0.3, a, 20, 50, '#f7a8a8'); faceR(b, b + 0.3, 20, 50, '#f7a8a8'); faceR(a - 0.3, a - 0.2, 20, 50, '#e88d8d'); faceR(b + 0.2, b + 0.3, 20, 50, '#e88d8d');
+      faceR(a, b, 22, 47, '#ffffff'); faceR(a + 0.12, b - 0.12, 24, 45, '#8cc8f7'); faceR(a + 0.12, b - 0.12, 38, 45, '#b7dcfb');
+      faceR((a + b) / 2 - 0.05, (a + b) / 2 + 0.05, 24, 45, '#ffffff'); faceR(a + 0.12, b - 0.12, 34, 35, '#ffffff');
+      faceR(a - 0.1, b + 0.1, 21, 22.5, '#e9e9ef');
+      faceR(a + 0.3, a + 0.6, 26, 33, 'rgba(255,255,255,0.5)');
+    };
+    winL(1.2, 3); winL(6.2, 8);
+    winR(3, 4.8); winR(7.4, 9.2); winR(15.6, 17.4);
+    // 화이트보드
+    faceR(19.1, 21.7, 18, 45, '#8d97a1'); faceR(19.2, 21.6, 19, 44, '#fbfbf8');
+    faceR(19.5, 20.6, 38, 39, '#3b6fd8'); faceR(19.5, 21, 34, 35, '#d9472f'); faceR(19.5, 20.4, 30, 31, '#2f9e5f'); faceR(20.8, 21.3, 26, 31, '#f4d35e');
+    faceR(19.2, 21.6, 17, 18.5, '#c6ccd2');
+    // 시계
+    const [cx, cy] = S(11.6, 0, 47); circ(cx, cy, 11, '#3a3a44'); circ(cx, cy, 9, '#ffffff');
+    for (let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; px(Math.round(cx + Math.cos(a) * 7), Math.round(cy + Math.sin(a) * 7), 1, 1, '#555'); }
+    px(cx, cy - 6, 1, 6, '#222'); px(cx, cy, 5, 1, '#222'); px(cx - 1, cy - 1, 2, 2, '#d9472f');
+    // 액자 + 게시판
+    faceL(3.9, 5.1, 28, 44, '#5b3a2a'); faceL(4, 5, 29.5, 42.5, '#f4c46a'); faceL(4.2, 4.6, 32, 37, '#e8743b'); faceL(4.6, 4.85, 35, 40, '#2f9e5f');
+    faceL(9.2, 11.4, 22, 42, '#a0714a'); faceL(9.3, 11.3, 23, 41, '#d9b48a');
+    [[9.5, 34, '#ffe08a'], [10.2, 30, '#a8e6cf'], [10.7, 35, '#ffb3c7'], [9.7, 26, '#bde0fe'], [10.6, 25, '#ffffff']].forEach(([y, h, col]) => faceL(y, y + 0.45, h, h + 6, col));
+    // 벽 윗면, 끝면
+    poly([S(-0.3, -0.3, WH), S(-0.3, GY, WH), S(0, GY, WH), S(0, 0, WH)], '#fbfbfb');
+    poly([S(-0.3, -0.3, WH), S(GX, -0.3, WH), S(GX, 0, WH), S(0, 0, WH)], '#fbfbfb');
+    poly([S(-0.3, GY, 0), S(0, GY, 0), S(0, GY, WH), S(-0.3, GY, WH)], '#d9d9de');
+    poly([S(GX, -0.3, 0), S(GX, 0, 0), S(GX, 0, WH), S(GX, -0.3, WH)], '#cfcfd6');
+  }
+  function drawFrontStatic(){
+    box(0, GY, GX + 0.3, 0.3, 6, ['#fbfbfb', '#e2e2e8', '#d4d4dc']);
+    box(GX, 0, 0.3, GY, 6, ['#fbfbfb', '#e2e2e8', '#d4d4dc']);
+    [[2, GY + 1.1], [6.5, GY + 1.1], [11, GY + 1.1], [15.5, GY + 1.1], [GX + 1.2, 2.5], [GX + 1.2, 7.5]].forEach(b => bush(b[0], b[1]));
+    [[0.2, GY + 2], [9, GY + 2], [18, GY + 2], [GX + 2, 5]].forEach(l => streetLamp(l[0], l[1]));
+    car(3.2, GY + 2.7, '#f4c430'); car(13.5, GY + 3.6, '#e9edf2');
+    [[GX + 3.4, 1], [GX + 3.6, 6.5], [GX + 3.2, 11], [-2.2, GY + 5.4], [5.6, GY + 5.6], [12, GY + 5.4], [GX + 3, GY + 4.8]].forEach(t => tree(t[0], t[1], 0.95));
+  }
+
+  // ---------- 가구 (매 프레임, 깊이 순서) ----------
+  const WOOD = ['#c8935a', '#a87543', '#8f6236'];
+  const SCREEN = {easy:'#cfeedd', mid:'#6fa2ff', busy:'#ff6b57', off:'#1b2026', remote:'#1b2026', none:'#1b2026'};
+  const items = [];
+  const add = (key, draw) => items.push({key, draw});
+  function deskItem(kind, ix, iy, t){
+    const [sx, sy] = S(ix, iy, 11);
+    if (kind === 'plant'){ px(sx - 4, sy - 8, 8, 8, '#c56b4a'); px(sx - 4, sy - 8, 8, 2, '#d98463'); circ(sx, sy - 13, 6, '#3f8f45'); circ(sx - 4, sy - 11, 4, '#4fae55'); circ(sx + 4, sy - 15, 4, '#5cbf62'); }
+    if (kind === 'cactus'){ px(sx - 3, sy - 6, 7, 6, '#e2b07a'); px(sx - 2, sy - 18, 5, 12, '#3f9a52'); px(sx - 5, sy - 14, 3, 2, '#3f9a52'); px(sx - 5, sy - 17, 2, 4, '#3f9a52'); px(sx + 3, sy - 12, 3, 2, '#3f9a52'); px(sx + 4, sy - 15, 2, 4, '#3f9a52'); px(sx - 1, sy - 20, 2, 2, '#ff6fa0'); px(sx, sy - 16, 1, 1, '#c8f0c8'); }
+    if (kind === 'figure'){ px(sx - 3, sy - 4, 7, 3, '#555'); px(sx - 2, sy - 10, 5, 6, '#3b6fd8'); px(sx - 2, sy - 15, 5, 5, '#ffd7b0'); px(sx - 2, sy - 16, 5, 2, '#2a1d1d'); px(sx - 1, sy - 13, 1, 1, '#000'); px(sx + 1, sy - 13, 1, 1, '#000'); }
+    if (kind === 'books'){ px(sx - 7, sy - 4, 14, 4, '#d9472f'); px(sx - 6, sy - 8, 12, 4, '#3b6fd8'); px(sx - 7, sy - 12, 13, 4, '#f2c14e'); px(sx - 7, sy - 4, 14, 1, '#ffffff'); px(sx - 6, sy - 8, 12, 1, '#ffffff'); }
+    if (kind === 'snack'){ px(sx - 4, sy - 9, 8, 9, '#e63946'); px(sx - 4, sy - 6, 8, 2, '#ffd166'); px(sx - 3, sy - 10, 6, 1, '#b51f2b'); }
+    if (kind === 'tumbler'){ px(sx - 3, sy - 12, 6, 12, '#2a9d8f'); px(sx - 3, sy - 14, 6, 2, '#e9edf2'); px(sx - 2, sy - 10, 1, 7, '#5fd0c2'); }
+    if (kind === 'lamp'){ px(sx - 4, sy - 2, 8, 2, '#333'); px(sx - 1, sy - 16, 2, 14, '#333'); px(sx - 1, sy - 16, 8, 2, '#333'); px(sx + 3, sy - 18, 8, 5, '#f4d35e'); g.fillStyle = 'rgba(255,240,170,0.25)'; g.beginPath(); g.ellipse(sx + 7, sy - 4, 10, 4, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  function buildFurniture(){
+    DESKS.forEach(dk => {
+      const [cx, cy] = seatOf(dk), fr = dk.face === 'front';
+      add(cx + cy - (fr ? 0.05 : 0.6), () => {
+        box(cx - 0.28, cy - 0.28, 0.56, 0.56, 4, ['#4a5563', '#3a4350', '#2f3742']);
+        box(cx - 0.05, cy - 0.05, 0.1, 0.1, 4, ['#222', '#1a1a1a', '#111'], -4 + 4);
+        if (fr) box(cx - 0.28, cy - 0.36, 0.56, 0.1, 14, ['#56616f', '#3f4855', '#343c47']);
+      });
+      if (!fr) add(cx + cy + 0.3, () => box(cx - 0.28, cy + 0.22, 0.56, 0.1, 14, ['#56616f', '#3f4855', '#343c47']));
+      add(dk.x + dk.y + 1.4, t => {
+        box(dk.x, dk.y, 1.8, 1, 11, WOOD);
+        poly([S(dk.x + 0.05, dk.y + 0.05, 11), S(dk.x + 1.75, dk.y + 0.05, 11), S(dk.x + 1.75, dk.y + 0.1, 11), S(dk.x + 0.05, dk.y + 0.1, 11)], 'rgba(255,255,255,0.25)');
+        const o = ownerOf(dk.id), st = o ? stateOf(o) : 'none';
+        const ky = fr ? dk.y + 0.12 : dk.y + 0.58, my = fr ? dk.y + 0.78 : dk.y + 0.12, gy = fr ? dk.y + 0.12 : dk.y + 0.62;
+        box(dk.x + 0.6, ky, 0.6, 0.3, 1, ['#59636b', '#454e55', '#3b4248'], 11);
+        for (let i = 0; i < 6; i++){ const [kx, kyy] = S(dk.x + 0.65 + i * 0.09, ky + 0.1, 12); px(kx, kyy, 2, 1, '#8b969e'); }
+        if (st === 'mid' || st === 'busy'){ const k = Math.floor(t / (st === 'busy' ? 90 : 300)) % 6; const [kx, kyy] = S(dk.x + 0.65 + k * 0.09, ky + 0.18, 12); px(kx, kyy, 2, 1, '#ffffff'); }
+        box(dk.x + 0.15, gy, 0.25, 0.25, 4, ['#f4f1ec', '#d6d2cb', '#c9c4bc'], 11);
+        box(dk.x + 0.82, my + 0.02, 0.12, 0.08, 3, ['#333', '#2a2a2a', '#222'], 11);
+        box(dk.x + 0.7, my - 0.08, 0.4, 0.25, 0.6, ['#333', '#2a2a2a', '#222'], 11);
+        box(dk.x + 0.45, my, 0.9, 0.1, 10, ['#2a2f36', fr ? '#2b3036' : SCREEN[st], '#20252b'], 14);
+        if (!fr && st !== 'none' && st !== 'off' && st !== 'remote'){
+          const [a0, a1] = S(dk.x + 0.55, my + 0.1, 22);
+          if (st === 'easy'){ px(a0 + 10, a1 - 4, 2, 8, '#3c9a6a'); px(a0 + 12, a1 - 2, 2, 4, '#3c9a6a'); px(a0 + 14, a1, 1, 1, '#3c9a6a'); }
+          else { const k = Math.floor(t / (st === 'busy' ? 120 : 400)) % 4; for (let i = 0; i < 4; i++) px(a0 + 2 + i * 0, a1 - 6 + i * 4 - k, 8 + ((i * 5 + k) % 9), 1, 'rgba(255,255,255,0.85)'); }
+        }
+        if (fr) { const [a0, a1] = S(dk.x + 0.9, my, 26); px(a0 - 2, a1, 4, 3, '#555'); }
+        if (st === 'easy'){ const k = (t / 1400) % 1; g.globalAlpha = 1 - k; const [mx, my2] = S(dk.x + 0.27, gy + 0.12, 17 + k * 7); px(mx, my2, 2, 3, '#ffffff'); px(mx + 3, my2 - 3, 2, 3, '#ffffff'); g.globalAlpha = 1; }
+        if (o && st !== 'off'){
+          const slots = [[dk.x + 1.5, fr ? dk.y + 0.62 : dk.y + 0.18], [dk.x + 0.22, fr ? dk.y + 0.7 : dk.y + 0.2], [dk.x + 1.55, fr ? dk.y + 0.2 : dk.y + 0.7]];
+          (o.deskItems || []).slice(0, 3).forEach((kind, i) => {
+            if (kind === 'dual'){ box(dk.x + 1.35, my - (fr ? 0.05 : -0.05), 0.4, 0.1, 9, ['#2a2f36', fr ? '#2b3036' : SCREEN[st], '#20252b'], 13); }
+            else deskItem(kind, slots[i][0], slots[i][1], t);
+          });
+        }
+        if (st === 'off' || st === 'remote'){ const [nx, ny] = S(dk.x + 0.4, dk.y + 0.55, 11); px(nx - 6, ny - 4, 12, 8, st === 'off' ? '#fff6b0' : '#e7dcff'); px(nx - 6, ny - 4, 12, 2, st === 'off' ? '#f2d94a' : '#b49cf0'); }
+      });
+    });
+    // 책장
+    add(0.5 + 10.5 - 0.6, () => {
+      box(0.05, 9.6, 0.8, 1.8, 34, ['#8a5a3b', '#6e4529', '#7a4e33']);
+      const cols = ['#d9472f', '#3b6fd8', '#f2c14e', '#2f9e5f', '#a05ec2', '#ef8a3a', '#2a9d8f'];
+      [5, 14, 23].forEach((h, r) => {
+        poly([S(0.85, 9.6, h - 1), S(0.85, 11.4, h - 1), S(0.85, 11.4, h), S(0.85, 9.6, h)], '#5a3a26');
+        for (let i = 0; i < 7; i++){ const y0 = 9.72 + i * 0.23, hh = 6 + ((i + r) % 3); poly([S(0.85, y0, h), S(0.85, y0 + 0.18, h), S(0.85, y0 + 0.18, h + hh), S(0.85, y0, h + hh)], cols[(i + r * 3) % 7]); }
+      });
+    });
+    // 탕비실
+    add(12.9 + 0.5, t => {
+      box(11.8, 0.05, 1.8, 0.9, 14, ['#eef0f2', '#cfd4da', '#bfc5cc']);
+      box(11.8, 0.05, 1.8, 0.9, 1, ['#9aa3ad', '#8a929c', '#7a828c'], 14);
+      box(12, 0.2, 0.55, 0.5, 11, ['#3a3f45', '#2b3035', '#23272b'], 15);
+      box(12.1, 0.55, 0.3, 0.12, 3, ['#ff6b57', '#d9472f', '#b63b26'], 21);
+      box(12.8, 0.35, 0.25, 0.25, 4, ['#ffffff', '#e5e5e5', '#d5d5d5'], 15);
+      box(13.2, 0.25, 0.3, 0.3, 6, ['#f2c14e', '#d9a520', '#c08f10'], 15);
+      const k = (t / 1500) % 1; g.globalAlpha = 1 - k; const [sx, sy] = S(12.92, 0.47, 20 + k * 8); px(sx, sy, 2, 4, '#ffffff'); px(sx + 3, sy - 4, 2, 4, '#ffffff'); g.globalAlpha = 1;
+    });
+    add(14 + 0.5, () => { box(13.65, 0.05, 0.75, 0.9, 36, ['#f7f8fa', '#dfe3e8', '#cdd3da']); const [hx, hy] = S(13.65, 0.95, 26); px(hx + 6, hy, 2, 18, '#9aa3ad'); const [hx2, hy2] = S(13.65, 0.95, 12); px(hx2 + 6, hy2, 2, 8, '#9aa3ad'); poly([S(13.65, 0.95, 20), S(14.4, 0.95, 20), S(14.4, 0.95, 20.5), S(13.65, 0.95, 20.5)], '#c5ccd4'); });
+    // 회의 공간
+    [[18.4, 3], [20.4, 3]].forEach(([x, y]) => add(x + y, () => { box(x - 0.22, y - 0.22, 0.44, 0.44, 6, ['#d0d6de', '#b2bac4', '#a3acb7']); box(x - 0.22, y - 0.3, 0.44, 0.08, 13, ['#d0d6de', '#b2bac4', '#a3acb7']); }));
+    add(19.4 + 4.4, () => { box(17.8, 3.6, 3.2, 1.6, 10, ['#e9e4da', '#cbc3b4', '#bcb3a3']); box(19.1, 4.1, 0.6, 0.5, 1, ['#ffffff', '#ddd', '#ccc'], 10); box(18.3, 4.2, 0.4, 0.3, 1, ['#3a3f45', '#2b3035', '#23272b'], 10); box(20.2, 3.9, 0.2, 0.2, 3, ['#ffffff', '#e5e5e5', '#d5d5d5'], 10); });
+    [[18.4, 5.75], [20.4, 5.75], [21.35, 4.4]].forEach(([x, y]) => add(x + y + 0.5, () => box(x - 0.22, y - 0.22, 0.44, 0.44, 6, ['#d0d6de', '#b2bac4', '#a3acb7'])));
+    // 라운지
+    add(21.3 + 9.5, () => {
+      box(20.9, 8, 0.95, 3, 6, ['#4f7fd1', '#3d66ad', '#355a99']);
+      box(21.6, 8, 0.3, 3, 14, ['#5b8be0', '#3d66ad', '#4570bb']);
+      box(20.9, 7.85, 0.95, 0.2, 10, ['#5b8be0', '#3d66ad', '#355a99']);
+      box(20.9, 11, 0.95, 0.2, 10, ['#5b8be0', '#3d66ad', '#355a99']);
+      box(21, 8.4, 0.5, 0.7, 3, ['#ffd166', '#e0b040', '#c99a30'], 6);
+      box(21, 9.9, 0.5, 0.7, 3, ['#ef476f', '#c93a5c', '#b0324f'], 6);
+    });
+    add(18 + 11.4, () => { const [sx, sy] = S(18, 11.4); ell(sx, sy, 18, 7, 'rgba(0,0,0,0.15)'); circ(sx, sy - 10, 16, '#2f4f8f'); circ(sx - 2, sy - 16, 12, '#3d63ad'); circ(sx - 7, sy - 20, 4, '#6d8fd6'); });
+    add(19 + 9.6, () => { box(18.6, 9.2, 0.8, 0.8, 5, ['#d8b48a', '#b48a5e', '#a07a50']); box(18.8, 9.4, 0.2, 0.2, 2, ['#ffffff', '#ddd', '#ccc'], 5); box(19.1, 9.5, 0.25, 0.15, 1, ['#3b6fd8', '#2d58b0', '#244a96'], 5); });
+    add(21.4 + 7, () => { const [sx, sy] = S(21.4, 7); ell(sx, sy, 14, 5, 'rgba(255,240,190,0.3)'); px(sx - 1, sy - 62, 2, 62, '#444'); px(sx - 5, sy - 2, 10, 2, '#444'); poly([[sx - 11, sy - 62], [sx + 11, sy - 62], [sx + 7, sy - 78], [sx - 7, sy - 78]], '#f2e6c8'); poly([[sx - 11, sy - 62], [sx + 11, sy - 62], [sx + 10, sy - 65], [sx - 10, sy - 65]], '#e0cfa6'); });
+    // 화분
+    function plant(x, y, big){
+      add(x + y, () => {
+        box(x - 0.22, y - 0.22, 0.44, 0.44, 8, ['#c56b4a', '#a9553a', '#954a33']);
+        box(x - 0.24, y - 0.24, 0.48, 0.48, 1.5, ['#d98463', '#b9603f', '#a5553a'], 8);
+        const [sx, sy] = S(x, y, 9), r = big ? 15 : 10;
+        circ(sx, sy - r, r, '#2f7d3b'); circ(sx - r * 0.7, sy - r * 0.6, r * 0.65, '#3f8f45'); circ(sx + r * 0.7, sy - r * 0.9, r * 0.65, '#4fae55');
+        circ(sx - r * 0.2, sy - r * 1.5, r * 0.5, '#5cbf62'); px(sx - 3, sy - r * 1.7, 3, 3, '#8ad48f');
+      });
+    }
+    plant(0.6, 0.6, true); plant(21.4, 11.4, true); plant(15, 5.5, false); plant(11, 0.6, false); plant(0.6, 11.4, false); plant(0.6, 5.5, false);
+  }
+
+  // ---------- 사람 + 고양이 ----------
+  const CAT_ROUTE = [[1.4, 11, 2500], [15.5, 11, 0], [18.8, 9.5, 3000], [15.5, 5.5, 0], [15.5, 1, 2000], [1.4, 1, 0], [1.4, 5.5, 1500]];
+  const cat = {x:1.4, y:11, i:0, wait:2500, moving:false, dir:1};
+  function stepCat(dt){
+    if (cat.wait > 0){ cat.wait -= dt * 1000; cat.moving = false; return; }
+    const nx = CAT_ROUTE[(cat.i + 1) % CAT_ROUTE.length];
+    const dx = nx[0] - cat.x, dy = nx[1] - cat.y, dist = Math.hypot(dx, dy), step = 0.9 * dt;
+    cat.dir = (dx - dy) >= 0 ? 1 : -1;
+    if (dist <= step){ cat.x = nx[0]; cat.y = nx[1]; cat.i = (cat.i + 1) % CAT_ROUTE.length; cat.wait = nx[2]; cat.moving = false; }
+    else { cat.x += dx / dist * step; cat.y += dy / dist * step; cat.moving = true; }
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let selected = null;
+  const hit = {}, pos = {};
+
+  function addPeople(t){
+    MEMBERS.forEach((m, idx) => {
+      const st = stateOf(m), dk = deskOf(m.desk);
+      if (!dk) return;
+      if (st === 'off' || st === 'remote'){ pos[m.id] = {away:st, x:dk.x + 0.9, y:dk.y + 0.5}; return; }
+      const [x, y] = seatOf(dk), back = dk.face === 'back';
+      pos[m.id] = {x, y};
+      add(x + y, tt => {
+        const [sx, sy] = S(x, y);
+        let dx = 0, bob = 0, paw = 0;
+        if (st === 'easy') dx = [0, 1, 2, 1, 0, -1, -2, -1][Math.floor((tt + idx * 230) / 220) % 8];
+        if (st === 'mid'){ paw = 1 + Math.floor((tt + idx * 170) / 300) % 2; bob = Math.floor((tt + idx * 170) / 600) % 2; }
+        if (st === 'busy'){ paw = 1 + Math.floor(tt / 90) % 2; bob = Math.floor(tt / 120) % 2; dx = Math.floor(tt / 70) % 2 ? 1 : -1; }
+        const blink = !reduce && ((tt + idx * 997) % 4200) < 140;
+        const top = sy - (back ? 52 : 46) - bob;
+        g.drawImage(charSprite(m, back, paw, blink, st === 'busy'), sx - 14 + dx, top - 10);
+        if (st === 'easy'){
+          const q = ((tt + idx * 600) / 2400) % 1;
+          g.globalAlpha = 1 - q;
+          const nx = sx + 14, ny = Math.round(top + 4 - q * 18);
+          px(nx + 4, ny, 2, 8, '#2f9e5f'); px(nx + 4, ny, 5, 2, '#2f9e5f'); px(nx + 7, ny + 2, 2, 2, '#2f9e5f'); px(nx + 1, ny + 6, 4, 4, '#2f9e5f');
+          g.globalAlpha = 1;
+        }
+        if (st === 'busy'){
+          const ph = Math.floor(tt / 180) % 2;
+          px(sx + 14, top + 8 + ph * 4, 2, 4, '#5bb8f0'); px(sx + 15, top + 7 + ph * 4, 1, 1, '#bfe6ff');
+          px(sx - 16, top + 12 + (1 - ph) * 4, 2, 4, '#5bb8f0');
+          px(sx - 6, top - 20, 12, 14, '#ffffff'); px(sx - 7, top - 19, 14, 12, '#ffffff'); px(sx - 1, top - 18, 3, 7, '#d9472f'); px(sx - 1, top - 9, 3, 2, '#d9472f');
+          px(sx - 2, top - 6, 4, 2, '#ffffff');
+        }
+        if (m.id === selected){
+          const b = reduce ? 0 : Math.round(Math.abs(Math.sin(tt / 250)) * 5);
+          poly([[sx - 8, top - 30 - b], [sx + 8, top - 30 - b], [sx, top - 20 - b]], '#ffd84a');
+          poly([[sx - 8, top - 30 - b], [sx + 8, top - 30 - b], [sx + 8, top - 31 - b], [sx - 8, top - 31 - b]], '#c99a12');
+        }
+        hit[m.id] = [sx - 16, top - 12, 32, 46];
+        pos[m.id].head = [sx, top - 8];
+      });
+    });
+    add(cat.x + cat.y, tt => {
+      const [sx, sy] = S(cat.x, cat.y);
+      const f = cat.moving && Math.floor(tt / 160) % 2, d = cat.dir;
+      ell(sx, sy, 11, 4, 'rgba(0,0,0,0.15)');
+      const P = (x, y, w, h, c) => px(d > 0 ? sx - 12 + x : sx + 12 - x - w, sy - 16 + y, w, h, c);
+      P(2, 6, 16, 8, '#f0a04b'); P(3, 6, 14, 2, '#f7b766'); P(16, 2, 8, 8, '#f0a04b'); P(16, 0, 2, 2, '#f0a04b'); P(22, 0, 2, 2, '#f0a04b');
+      P(17, 1, 1, 1, '#f497a5'); P(19, 5, 2, 2, '#2a1d1d'); P(22, 7, 1, 1, '#2a1d1d'); P(6, 8, 2, 4, '#d9823a'); P(11, 8, 2, 4, '#d9823a');
+      P(0, 4 + (f ? 2 : 0), 3, 2, '#f0a04b'); P(-1, 2 + (f ? 2 : 0), 2, 2, '#d9823a');
+      P(4, 14, 3, 2 + (f ? 0 : 1), '#d9823a'); P(13, 14, 3, 2 + (f ? 1 : 0), '#d9823a'); P(6, 11, 8, 2, '#ffd2a0');
+    });
+  }
+
+  // ---------- 화면 ----------
+  const world = document.createElement('canvas'); world.width = WW; world.height = WHH;
+  const wctx = world.getContext('2d'); wctx.imageSmoothingEnabled = false;
+  const back = document.createElement('canvas'); back.width = WW; back.height = WHH;
+  const front = document.createElement('canvas'); front.width = WW; front.height = WHH;
+  g = back.getContext('2d'); drawBackStatic();
+  g = front.getContext('2d'); drawFrontStatic();
+  g = wctx;
+  buildFurniture();
+  const BASE = items.length;
+
+  const view = document.getElementById('view'), vctx = view.getContext('2d');
+  const cam = {s:1, x:0, y:0};
+  let minS = 0.3, maxS = 6;
+  function resize(){
+    const dpr = window.devicePixelRatio || 1;
+    view.width = Math.round(innerWidth * dpr); view.height = Math.round(innerHeight * dpr);
+  }
+  function fit(){
+    const s = Math.min(innerWidth / (WW * 0.86), innerHeight / (WHH * 0.8));
+    cam.s = s; minS = s * 0.6;
+    cam.x = (innerWidth - WW * s) / 2; cam.y = (innerHeight - WHH * s) / 2 - WHH * s * 0.02;
+  }
+  function clampCam(){
+    const W = innerWidth, H = innerHeight;
+    cam.x = Math.min(W * 0.6, Math.max(W * 0.4 - WW * cam.s, cam.x));
+    cam.y = Math.min(H * 0.6, Math.max(H * 0.4 - WHH * cam.s, cam.y));
+  }
+  function zoomAt(px0, py0, f){
+    const ns = Math.max(minS, Math.min(maxS, cam.s * f)), k = ns / cam.s;
+    cam.x = px0 - (px0 - cam.x) * k; cam.y = py0 - (py0 - cam.y) * k; cam.s = ns; clampCam();
+  }
+  addEventListener('resize', () => { resize(); fit(); });
+  resize(); fit();
+
+  view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); }, {passive:false});
+  const pointers = new Map();
+  let dragDist = 0, pinch = null;
+  view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); pointers.set(e.pointerId, {x:e.clientX, y:e.clientY}); dragDist = 0; view.classList.add('drag'); if (pointers.size === 2){ const [a, b] = [...pointers.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y)}; } });
+  view.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const p = pointers.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pointers.size === 1){ cam.x += dx; cam.y += dy; dragDist += Math.abs(dx) + Math.abs(dy); clampCam(); }
+    else if (pointers.size === 2 && pinch){ const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch.d); pinch.d = d; dragDist += 10; }
+  });
+  const endPointer = e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
+    if (!pointers.size){ view.classList.remove('drag'); if (dragDist < 5 && e.type === 'pointerup') clickAt(e.clientX, e.clientY); }
+  };
+  view.addEventListener('pointerup', endPointer); view.addEventListener('pointercancel', endPointer);
+  function clickAt(cx0, cy0){
+    const wx = (cx0 - cam.x) / cam.s, wy = (cy0 - cam.y) / cam.s;
+    let found = null;
+    MEMBERS.forEach(m => {
+      const p = pos[m.id];
+      if (p && p.away){ const [sx, sy] = S(p.x, p.y, 20); if (Math.abs(wx - sx) < 30 && Math.abs(wy - sy) < 24) found = m.id; return; }
+      const h = hit[m.id]; if (h && wx >= h[0] && wx <= h[0] + h[2] && wy >= h[1] && wy <= h[1] + h[3]) found = m.id;
+    });
+    selected = found === selected ? null : found;
+  }
+  document.getElementById('zin').addEventListener('click', () => zoomAt(innerWidth / 2, innerHeight / 2, 1.3));
+  document.getElementById('zout').addEventListener('click', () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3));
+  document.getElementById('zfit').addEventListener('click', fit);
+  addEventListener('keydown', e => {
+    if (e.key === '+' || e.key === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.2);
+    if (e.key === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.2);
+    const step = 40, mv = {ArrowLeft:[step, 0], ArrowRight:[-step, 0], ArrowUp:[0, step], ArrowDown:[0, -step]}[e.key];
+    if (mv){ cam.x += mv[0]; cam.y += mv[1]; clampCam(); }
+    if (e.key === 'Escape') selected = null;
+  });
+
+  // ---------- 이름표 / 말풍선 ----------
+  const overlay = document.getElementById('overlay'), ov = {};
+  const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'}[c]));
+  MEMBERS.forEach(m => {
+    const tag = document.createElement('div'); tag.className = 'tag';
+    tag.style.setProperty('--c', STATE_COL[stateOf(m)]);
+    tag.innerHTML = `<i></i>${esc(m.name)}${m.role === '팀장' ? ' 팀장' : ''}`;
+    const say = document.createElement('div'); say.className = 'say'; say.textContent = m.msg || ''; say.hidden = true;
+    const away = document.createElement('div'); away.className = 'away'; away.hidden = true;
+    overlay.append(say, tag, away); ov[m.id] = {tag, say, away};
+  });
+  function placeOverlay(){
+    const show = cam.s >= 0.55;
+    MEMBERS.forEach(m => {
+      const o = ov[m.id], p = pos[m.id]; if (!o || !p) return;
+      o.tag.hidden = !show; o.tag.classList.toggle('sel', m.id === selected);
+      const scr = (wx, wy) => [wx * cam.s + cam.x, wy * cam.s + cam.y];
+      if (p.away){
+        const [sx, sy] = S(p.x, p.y, 20), [a, b] = scr(sx, sy);
+        o.away.hidden = !show; o.away.textContent = p.away === 'remote' ? '재택' : '휴가'; o.away.classList.toggle('remote', p.away === 'remote');
+        o.away.style.left = a + 'px'; o.away.style.top = b + 'px';
+        o.tag.style.left = a + 'px'; o.tag.style.top = (b - 24) + 'px';
+        o.say.hidden = !(m.id === selected && m.msg);
+        o.say.style.left = a + 'px'; o.say.style.top = (b - 50) + 'px';
+        return;
+      }
+      if (!p.head) return;
+      const [a, b] = scr(p.head[0], p.head[1]);
+      o.tag.style.left = a + 'px'; o.tag.style.top = (b - 4 - (stateOf(m) === 'busy' ? 24 * cam.s : 0)) + 'px';
+      o.say.hidden = !(m.id === selected && m.msg);
+      o.say.style.left = a + 'px'; o.say.style.top = (b - 30 - (stateOf(m) === 'busy' ? 22 * cam.s : 0)) + 'px';
+    });
+  }
+
+  // ---------- 루프 ----------
+  let last = performance.now();
+  function frame(t){
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const tt = reduce ? 0 : t;
+    if (!reduce) stepCat(dt);
+    items.length = BASE;
+    addPeople(tt);
+    g = wctx;
+    wctx.drawImage(back, 0, 0);
+    items.slice().sort((a, b) => a.key - b.key).forEach(it => it.draw(tt));
+    wctx.drawImage(front, 0, 0);
+    const dpr = window.devicePixelRatio || 1;
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.fillStyle = '#a8d6fb'; vctx.fillRect(0, 0, view.width, view.height);
+    vctx.imageSmoothingEnabled = cam.s * dpr < 1;
+    vctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.x, dpr * cam.y);
+    vctx.drawImage(world, 0, 0);
+    placeOverlay();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

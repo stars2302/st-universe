@@ -1,0 +1,593 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀원 캐릭터 v3 모션</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#dfe3e9;--fg:#1f2530;--muted:#626b79;--accent:#3b6fd8}
+@media (prefers-color-scheme: dark){:root{--bg:#15181e;--card:#1e222a;--line:#2e3440;--fg:#e7eaf0;--muted:#9aa3b2;--accent:#7fa6f2;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans KR',system-ui,-apple-system,sans-serif;font-size:14px}
+.wrap{padding:16px;display:flex;flex-direction:column;gap:14px}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.who button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer}
+.who button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:center}
+canvas{width:100%;max-width:160px;aspect-ratio:320/360;height:auto}
+figcaption{text-align:center}
+figcaption b{display:block}
+figcaption span{color:var(--muted);font-size:12px}
+#msg{color:var(--muted)}
+</style>
+<div class="wrap">
+  <div class="who" id="who"></div>
+  <p id="msg">캐릭터를 불러오는 중이에요…</p>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+/* 팀원 캐릭터 v3.0.0 모션 엔진 (노션 팀원 캐릭터 v3.0.0 모션 HTML에서 가져옴, 12명 공통). STChair 내보내기만 추가 */
+/* Soft, horizontally stretched eyes without pointed leaf-shaped corners. */
+function STDrawSiyeonEye(ctx,x,y,rx,ry,index) {
+  ctx.save();ctx.translate(x,y);ctx.rotate(index?-.10:.10);
+  ctx.beginPath();ctx.moveTo(-rx,0);
+  ctx.bezierCurveTo(-rx,-ry*.65,-rx*.65,-ry*.80,0,-ry*.80);
+  ctx.bezierCurveTo(rx*.65,-ry*.80,rx,-ry*.65,rx,0);
+  ctx.bezierCurveTo(rx,ry*.60,rx*.45,ry,0,ry);
+  ctx.bezierCurveTo(-rx*.45,ry,-rx,ry*.60,-rx,0);
+  ctx.closePath();ctx.fillStyle='#49301d';ctx.fill();ctx.restore();
+}
+
+/* A quiet upward glance for the existing ST Canvas facial layers. */
+function STDrawThinkingEye(ctx, M, e, index) {
+  const ink='#49301d', cream='#fff9e8';
+  const glasses=['gs','sy','ks','hj','si'].includes(M.id);
+  const slender=M.id==='ym'||M.rig.eyeShape==='slender';
+  const wide=M.id==='wo'||M.id==='hr';
+  // Both eyes look a little up and left. The small shift also keeps Noeul's
+  // partly hidden right eye inside the face instead of crossing its outline.
+  const dx=-Math.min(1.8,e.w*.09),dy=-Math.min(2.6,e.h*.11);
+  const x=e.cx+dx,y=e.cy+dy;
+  let rx=e.w*.43,ry=e.h*.43;
+  if(M.id==='ne'){rx=e.w*.41;ry=e.h*.36;}
+  if(M.id==='ks'){rx=e.w*.47;ry=e.h*.44;}
+  if(wide){rx=e.w*(M.id==='wo'?.70:.47);ry=e.h*(M.id==='wo'?.40:.39);}
+  if(slender){rx=e.w*(M.id==='si'?.65:.49);ry=Math.max(M.id==='si'?8.4:4.8,e.h*(M.id==='si'?.28:.34));}
+  ctx.save();
+  ctx.fillStyle=ink;
+  if(M.id==='si') {
+    STDrawSiyeonEye(ctx,x,y,rx,ry,index);
+  } else if(slender||M.id==='wo') {
+    // A softly rounded almond remains visibly open; there is no long lid or
+    // large white eyeball that would turn the glance into a skeptical squint.
+    const tilt=M.id==='si'?(index===0?.65:-.65):0;
+    ctx.beginPath();
+    ctx.moveTo(x-rx,y-tilt);
+    ctx.bezierCurveTo(x-rx*.52,y-ry,x+rx*.55,y-ry,x+rx,y+tilt);
+    ctx.bezierCurveTo(x+rx*.58,y+ry,x-rx*.55,y+ry,x-rx,y-tilt);
+    ctx.closePath();ctx.fill();
+  } else {
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+  }
+  // A small upper-left glint keeps the eyes lively without changing their size.
+  const glintRx=M.id==='ks'?Math.max(1.6,rx*.22):Math.max(1.05,rx*.15);
+  const glintRy=M.id==='ks'?Math.max(1.9,ry*.23):Math.max(1.2,Math.min(1.7,ry*.22));
+  ctx.fillStyle=cream;
+  ctx.beginPath();ctx.ellipse(x-rx*.27,y-ry*.27,glintRx,glintRy,0,0,Math.PI*2);ctx.fill();
+  if(!glasses&&!(M.id==='ne'&&index===1)) {
+    // Short rounded brows sit directly above each eye at the same relative
+    // height; no raised single brow, frown, or artificial eye-height mismatch.
+    const by=y-ry-6,half=Math.min(rx*.72,7.5);
+    ctx.beginPath();ctx.moveTo(x-half,by+1);
+    ctx.quadraticCurveTo(x,by-1.7,x+half,by+1);
+    ctx.strokeStyle=ink;ctx.lineWidth=2.1;ctx.lineCap='round';ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function STDrawThinkingMouth(ctx, M, mouthSpec) {
+  if(!mouthSpec||M.id==='ym')return;
+  const {cx:x,cy:y,w}=mouthSpec,half=Math.max(3.5,Math.min(6,w*.24));
+  ctx.save();
+  // A small relaxed closed mouth replaces the downward pursed expression.
+  ctx.beginPath();ctx.moveTo(x-half,y);
+  ctx.quadraticCurveTo(x,y+3.2,x+half,y);
+  ctx.strokeStyle=mouthSpec.type==='mouth'?'#92634e':'#c1836c';
+  ctx.lineWidth=2.3;ctx.lineCap='round';ctx.stroke();
+  ctx.restore();
+}
+
+
+/* Native facial layers for the approved ST character artwork. */
+function STExpressionTextures(source, M) {
+  const W=source.width,H=source.height,TAU=Math.PI*2,INK='#49301d';
+  const make=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
+  const clone=src=>{const c=make();c.getContext('2d').drawImage(src,0,0);return c;};
+  const inside=(x,y,p)=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;};
+  const glass=['gs','sy','ks','hj','si'].includes(M.id);
+  let eyes=M.rig.eyes.map(([x,y,w,h])=>({x,y,w,h,cx:x+w/2,cy:y+h/2}));
+  let boxes=eyes.map(e=>[e.x,e.y,e.w,e.h]);
+  if(M.id==='ks'||M.id==='si'){
+    const scale=M.rig.eyeScale??(M.id==='si'?1.10:.82);
+    eyes=eyes.map(e=>({...e,x:e.cx-e.w*scale/2,y:e.cy-e.h*scale/2,w:e.w*scale,h:e.h*scale}));
+  }
+  if(M.id==='ne'){
+    eyes=[{x:97,y:133,w:22,h:24,cx:108,cy:145},{x:174,y:125,w:12,h:18,cx:180,cy:134}];
+    boxes=[[77,121,51,38],[173,124,15,20]];
+  }
+  if(M.id==='ym'){
+    eyes=[{x:60,y:117,w:22,h:22,cx:71,cy:128},{x:119,y:117,w:25,h:23,cx:131.5,cy:128.5}];
+    boxes=[[40,99,44,41],[117,105,55,37]];
+  }
+  const colorAt=(d,x,y)=>{const k=(Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x)))*4;return [d[k],d[k+1],d[k+2],d[k+3]];};
+  function eraseInk(src, regions, type='eye') {
+    const out=clone(src),oc=out.getContext('2d'),pix=src.getContext('2d').getImageData(0,0,W,H),d=pix.data;
+    for(const box of regions){
+      const [bx,by,bw,bh]=box;
+      const x0=Math.max(0,Math.floor(bx)-2),y0=Math.max(0,Math.floor(by)-2),x1=Math.min(W,Math.ceil(bx+bw)+2),y1=Math.min(H,Math.ceil(by+bh)+2);
+      const pw=x1-x0,ph=y1-y0,mask=new Uint8Array(pw*ph);
+      const isInk=(x,y)=>{const [r,g,b,a]=colorAt(d,x,y);if(a<240)return false;
+        if(type==='pink')return r>180&&g<195&&b<185&&r-g>25&&r-b>35;
+        if(type==='mouth')return r+g+b<360||(r>170&&g<190&&r-g>35);
+        // Noeul's white triangle is an eye sclera, not a fur marking.
+        return r+g+b<390||(M.id==='ne'&&bx===77&&r>245&&g>232&&b>205);
+      };
+      for(let y=Math.max(y0,by-1);y<Math.min(y1,by+bh+1);y++)for(let x=Math.max(x0,bx-1);x<Math.min(x1,bx+bw+1);x++)if(isInk(x,y)){
+        for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+          const xx=x+dx,yy=y+dy;if(xx>=x0&&xx<x1&&yy>=y0&&yy<y1)mask[(yy-y0)*pw+xx-x0]=1;
+        }
+      }
+      const patch=oc.getImageData(x0,y0,pw,ph);
+      const masked=(x,y)=>x>=x0&&x<x1&&y>=y0&&y<y1&&mask[(y-y0)*pw+x-x0];
+      const cleanSample=(x,y)=>{const a=colorAt(d,x,y);return a[3]>245&&a[0]+a[1]+a[2]>430&&!masked(x,y);};
+      for(let py=0;py<ph;py++)for(let px=0;px<pw;px++)if(mask[py*pw+px]){
+        const x=x0+px,y=y0+py;let lx=x-1,rx=x+1;
+        if(M.id==='ne'&&type==='eye'&&bx===173&&x>=185)continue;
+        if(type==='pink'){const original=colorAt(d,x,y);if(original[0]+original[1]+original[2]<390)continue;}
+        while(lx>=Math.max(0,x-34)&&!cleanSample(lx,y))lx--;
+        while(rx<Math.min(W,x+35)&&!cleanSample(rx,y))rx++;
+        let left=lx>=Math.max(0,x-34)?colorAt(d,lx,y):null,right=rx<Math.min(W,x+35)?colorAt(d,rx,y):null;
+        if(!left&&!right){let yy=y-1;while(yy>=Math.max(0,y-25)&&!cleanSample(x,yy))yy--;if(yy>=0)left=right=colorAt(d,x,yy);}
+        if(!left&&!right)continue;if(!left){left=right;lx=x-1;}if(!right){right=left;rx=x+1;}
+        const t=(x-lx)/(rx-lx),k=(py*pw+px)*4;
+        for(let q=0;q<3;q++)patch.data[k+q]=Math.round(left[q]*(1-t)+right[q]*t);
+      }
+      // Write only the opaque facial rectangle: no whole-image alpha roundtrip.
+      oc.putImageData(patch,x0,y0);
+    }
+    return out;
+  }
+  const eyeClean=eraseInk(source,boxes);
+  function stroke(c,points,width=3,color=INK){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))c.lineTo(p[0],p[1]);c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.strokeStyle=color;c.stroke();}
+  function curve(c,x1,y1,cx,cy,x2,y2,width=3,color=INK){c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo(cx,cy,x2,y2);c.lineWidth=width;c.lineCap='round';c.strokeStyle=color;c.stroke();}
+  function oval(c,x,y,rx,ry,fill=INK,edge=null){c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=2;c.stroke();}}
+  function almond(c,e){const hw=e.w*.72,cy=e.cy;c.beginPath();c.moveTo(e.cx-hw,cy-2);c.quadraticCurveTo(e.cx,cy-5,e.cx+hw,cy-2);c.quadraticCurveTo(e.cx+hw*.65,cy+7,e.cx,cy+6);c.quadraticCurveTo(e.cx-hw*.7,cy+7,e.cx-hw,cy-2);c.fillStyle=INK;c.fill();}
+  function eyeDraw(c,e,i,mode){
+    const w=Math.min(e.w*(glass?.92:1.05),28),h=e.h,x=e.cx,y=e.cy;
+    if(mode==='softLift'){
+      const line=i? [120,169]:[42,81];
+      const lift=M.rig.eyeCornerLift??3;
+      const y0=i?118:118-lift,y1=i?118-lift:118;
+      const lidY=xx=>y0+(y1-y0)*(xx-line[0])/(line[1]-line[0]);
+      const left=x-e.w*.42,right=x+e.w*.42;
+      c.fillStyle=INK;c.beginPath();c.moveTo(left,lidY(left));c.lineTo(right,lidY(right));c.quadraticCurveTo(x+e.w*.48,139,x,139);c.quadraticCurveTo(x-e.w*.48,139,left,lidY(left));c.fill();stroke(c,[[line[0],y0],[line[1],y1]],4);
+    }else if(mode==='rounded'){
+      if(i===0){
+        // A compact rounded lid replaces the long, pointed outer extension.
+        c.beginPath();c.moveTo(94,138);c.bezierCurveTo(94,131,100,128,107,130);c.bezierCurveTo(115,131,120,134,122,139);c.quadraticCurveTo(118,153,108,155);c.quadraticCurveTo(96,153,94,138);c.fillStyle='#fff9ec';c.fill();
+        c.beginPath();c.moveTo(99,136);c.quadraticCurveTo(106,131,118,136);c.lineTo(118,144);c.quadraticCurveTo(118,155,108,155);c.quadraticCurveTo(98,155,99,143);c.closePath();c.fillStyle=INK;c.fill();
+        c.beginPath();c.moveTo(94,138);c.bezierCurveTo(94,131,100,128,107,130);c.bezierCurveTo(115,131,120,134,122,139);c.lineWidth=3.8;c.lineCap='round';c.lineJoin='round';c.strokeStyle=INK;c.stroke();
+      }else{
+        oval(c,180,135,5.1,7.2,INK);
+      }
+    }else if(mode==='slender'){
+      STDrawSiyeonEye(c,x,y,Math.min(13.5,e.w*.65),8.4,i);
+    }else if(mode==='bright'){
+      oval(c,x,y,e.w*.5,e.h*.5,INK);
+      oval(c,x-e.w*.14,y-e.h*.2,Math.max(1.6,e.w*.115),Math.max(2,e.h*.13),'#fffdf1');
+    }else if(mode==='restored'){almond(c,e);
+    }else if(mode==='blink'){
+      curve(c,x-w*.5,y,x,y+4,x+w*.5,y,3);
+    }else if(mode==='sleep'){
+      // Short, relaxed lids and a tiny lower crease echo the cosy dozing
+      // reference. They remain distinct from the wider blink curves.
+      let ex=x,half=Math.min(8,Math.max(4.5,e.w*(M.id==='si'||M.id==='wo'?.36:.31)));
+      let lineWidth=2.3;
+      if(M.id==='ne'&&i===1){ex=179.3;half=3.4;lineWidth=1.9;}
+      curve(c,ex-half,y-1,ex,y-.35,ex+half,y-1,lineWidth,'#654831');
+      const lower=half*.43;
+      curve(c,ex-lower,y+4.3,ex,y+4.8,ex+lower,y+4.3,1.45,'#95765b');
+    }else if(mode==='happy'||mode==='love'){
+      curve(c,x-w*.55,y+3,x,y-10,x+w*.55,y+3,3.5);
+    }else if(mode==='surprise'){
+      // Open each member's own eye shape a little: one warm dark shape, with
+      // no white ring or small pupil competing with the spectacle frames.
+      let rx=Math.min(13.2,e.w*.53),ry=Math.min(15.5,e.h*.58),ex=x,ey=y;
+      if(M.id==='wo'){rx=e.w*.68;ry=e.h*.45;}
+      if(M.id==='hr'){rx=Math.min(14,e.w*.50);ry=e.h*.62;}
+      if(M.id==='ne'){
+        if(i===0){rx=10.6;ry=13.2;ey=144;}
+        else{rx=4.8;ry=8.1;ex=179.5;}
+      }
+      if(M.id==='si'){
+        // Keep Siyeon's approved soft horizontal contour, opened vertically.
+        rx=Math.min(13.5,e.w*.65);ry=10.8;
+        STDrawSiyeonEye(c,ex,ey,rx,ry,i);
+      }else if(M.id==='ym'){
+        // A fuller version of the normally lowered lid, not a circular stare.
+        rx=e.w*.49;ry=12.0;
+        c.beginPath();c.moveTo(ex-rx,ey-ry*.35);
+        c.quadraticCurveTo(ex-rx,ey-ry,ex,ey-ry);
+        c.quadraticCurveTo(ex+rx,ey-ry,ex+rx,ey-ry*.35);
+        c.bezierCurveTo(ex+rx,ey+ry*.72,ex+rx*.45,ey+ry,ex,ey+ry);
+        c.bezierCurveTo(ex-rx*.45,ey+ry,ex-rx,ey+ry*.72,ex-rx,ey-ry*.35);
+        c.closePath();c.fillStyle=INK;c.fill();
+      }else{
+        oval(c,ex,ey,rx,ry,INK);
+      }
+      const lightX=M.id==='ks'?Math.max(1.6,e.w*.115):Math.min(1.3,rx*.15);
+      const lightY=M.id==='ks'?Math.max(2,e.h*.13):Math.min(1.7,ry*.16);
+      oval(c,ex-rx*.27,ey-ry*.28,lightX,lightY,'#fff9e8');
+      if(!glass&&!(M.id==='ne'&&i===1)){
+        const half=Math.min(8.5,rx*.78),by=ey-ry-6;
+        curve(c,ex-half,by+1,ex,by-3,ex+half,by+1,2.2);
+      }
+    }else if(mode==='think'){
+      STDrawThinkingEye(c,M,e,i);
+    }else if(mode==='busy'){
+      const dir=i?-1:1;
+      stroke(c,[[x-dir*w*.4,y-6],[x+dir*w*.2,y],[x-dir*w*.4,y+6]],3.8);
+      if(!glass)curve(c,x-w*.48,y-14,x,y-16+(i?1:-1),x+w*.48,y-20+(i?7:0),2.4);
+    }
+  }
+  let normal=source;
+  const normalMode={ym:'softLift',wo:'restored',ne:'rounded',ks:'bright',si:'slender'}[M.id];
+  if(normalMode){
+    normal=clone(eyeClean);const c=normal.getContext('2d');eyes.forEach((e,i)=>eyeDraw(c,e,i,normalMode));
+  }
+  // Mouth changes stay below noses and away from glasses and species-specific bills/teeth.
+  const mouthSpec={
+    gs:{box:[134,153,34,25],cx:151,cy:168,w:22,type:'pink'},
+    ne:{box:[142,164,27,14],cx:155,cy:171,w:19,type:'pink'},
+    sg:{box:[144,149,32,25],cx:160,cy:165,w:21,type:'pink'},
+    ks:{box:[143,105,34,14],cx:160,cy:112,w:23,type:'pink'},
+    si:{box:[73,101,42,32],cx:94,cy:119,w:18,type:'mouth'},
+    hj:{box:[116,141,34,14],cx:133,cy:147,w:21,type:'pink'},
+    hr:{box:[105,121,43,15],cx:126,cy:128,w:25,type:'pink'}
+  }[M.id];
+  const mouthClean=mouthSpec?eraseInk(eyeClean,[mouthSpec.box],mouthSpec.type):eyeClean;
+  function cleanSurpriseMouth(src,spec){
+    const out=clone(src),oc=out.getContext('2d'),d=src.getContext('2d').getImageData(0,0,W,H).data;
+    const b=M.id==='hj'?[116,138,34,18]:M.id==='ks'?[138,101,45,20]:spec.box;
+    const x0=Math.max(0,b[0]-3),y0=Math.max(0,b[1]-3),pw=Math.min(W-x0,b[2]+6),ph=Math.min(H-y0,b[3]+6);
+    const mask=new Uint8Array(pw*ph),minY=M.id==='hj'?139:M.id==='si'?104:y0;
+    // The stricter pink test excludes warm orange fur. A separate surprise
+    // patch also avoids changing any of the seven already-approved layers.
+    const pink=a=>a[0]>170&&a[1]<205&&a[2]<190&&a[0]-a[1]>30&&a[1]-a[2]<(M.id==='ks'?70:44)&&a[0]-a[2]>40;
+    const feature=(x,y)=>{const a=colorAt(d,x,y);return y>=minY&&a[3]>240&&(pink(a)||(spec.type==='mouth'&&a[0]+a[1]+a[2]<390));};
+    for(let y=b[1];y<b[1]+b[3];y++)for(let x=b[0];x<b[0]+b[2];x++)if(feature(x,y)){
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+        const xx=x+dx-x0,yy=y+dy-y0;if(xx>=0&&xx<pw&&yy>=0&&yy<ph)mask[yy*pw+xx]=1;
+      }
+    }
+    const masked=(x,y)=>x>=x0&&x<x0+pw&&y>=y0&&y<y0+ph&&mask[(y-y0)*pw+x-x0];
+    const ref=colorAt(d,Math.round(spec.cx),Math.min(H-1,b[1]+b[3]+4));
+    const clean=(x,y)=>{if(x<0||x>=W||y<0||y>=H||masked(x,y))return false;const a=colorAt(d,x,y);return a[3]>245&&!pink(a)&&Math.hypot(a[0]-ref[0],a[1]-ref[1],a[2]-ref[2])<80;};
+    const patch=oc.getImageData(x0,y0,pw,ph),dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+    for(let py=0;py<ph;py++)for(let px=0;px<pw;px++)if(mask[py*pw+px]){
+      const x=x0+px,y=y0+py,original=colorAt(d,x,y);
+      if(y<minY||(spec.type==='pink'&&original[0]+original[1]+original[2]<390))continue;
+      const sum=[0,0,0];let weight=0;
+      for(const [dx,dy]of dirs)for(let k=1;k<=28;k++)if(clean(x+dx*k,y+dy*k)){
+        const a=colorAt(d,x+dx*k,y+dy*k),v=1/(k*k*(dx*dx+dy*dy));
+        for(let q=0;q<3;q++)sum[q]+=a[q]*v;weight+=v;break;
+      }
+      if(weight)for(let q=0;q<3;q++)patch.data[(py*pw+px)*4+q]=Math.round(sum[q]/weight);
+    }
+    oc.putImageData(patch,x0,y0);return out;
+  }
+  const surpriseMouthClean=mouthSpec?cleanSurpriseMouth(eyeClean,mouthSpec):eyeClean;
+  function mouthDraw(c,mode){
+    if(!mouthSpec)return;
+    const {cx:x,cy:y,w}=mouthSpec;
+    if(mode==='happy'||mode==='love'){
+      c.beginPath();c.moveTo(x-w*.5,y-5);c.quadraticCurveTo(x,y-2,x+w*.5,y-5);c.quadraticCurveTo(x+w*.4,y+9,x,y+10);c.quadraticCurveTo(x-w*.4,y+9,x-w*.5,y-5);c.fillStyle='#824c3b';c.fill();
+      oval(c,x,y+5,w*.25,3.5,'#ef9b8c');
+    }else if(mode==='surprise'){
+      // A small single open mouth reads as a quiet gasp, without a bead-like
+      // highlight or another outlined ring under the nose.
+      oval(c,x,y,Math.min(4.8,w*.20),Math.min(6,w*.25),'#81523e');
+    }else if(mode==='busy'){
+      stroke(c,[[x-w*.5,y+2],[x-w*.26,y-1],[x,y+3],[x+w*.26,y],[x+w*.5,y+3]],2.6,'#95614c');
+    }else if(mode==='think'){
+      STDrawThinkingMouth(c,M,mouthSpec);
+    }else if(mode==='sleep'){
+      // A little rounded yawn with a soft pink inside, below the original nose.
+      const half=Math.max(4.5,Math.min(6.2,w*.27)),top=y-4.2,bottom=y+6.3;
+      c.beginPath();c.moveTo(x-half,top);
+      c.quadraticCurveTo(x,top-.6,x+half,top);
+      c.bezierCurveTo(x+half,top+6.5,x+half*.48,bottom,x,bottom);
+      c.bezierCurveTo(x-half*.48,bottom,x-half,top+6.5,x-half,top);
+      c.closePath();c.fillStyle='#f0ad9c';c.fill();
+      c.strokeStyle='#754c39';c.lineWidth=2.2;c.lineCap='round';c.lineJoin='round';c.stroke();
+    }
+  }
+  function addGlasses(tex){
+    if(M.id!=='si')return tex;
+    const c=tex.getContext('2d');c.save();c.strokeStyle=INK;c.lineWidth=3.5;c.lineCap='round';c.lineJoin='round';
+    // Frames sit slightly above the eye centers, clear of the nose and mouth.
+    c.beginPath();c.moveTo(39,82);c.lineTo(27,78);c.moveTo(163,90);c.lineTo(177,85);c.stroke();
+    c.beginPath();c.arc(64,83,25,0,TAU);c.stroke();
+    c.beginPath();c.arc(138,90.5,25,0,TAU);c.stroke();
+    c.beginPath();c.moveTo(89,84);c.bezierCurveTo(96,79,106,82,113,90);c.stroke();
+    c.restore();return tex;
+  }
+  const result={base:addGlasses(normal)};
+  for(const mode of ['blink','busy','happy','surprise','think','sleep','love']){
+    const changeMouth=['busy','happy','surprise','think','sleep','love'].includes(mode)&&mouthSpec;
+    const tex=clone(mode==='surprise'||mode==='sleep'?surpriseMouthClean:changeMouth?mouthClean:eyeClean),c=tex.getContext('2d');
+    eyes.forEach((e,i)=>eyeDraw(c,e,i,mode));
+    if(changeMouth)mouthDraw(c,mode);
+    result[mode]=addGlasses(tex);
+  }
+  if(M.id==='ym'){
+    // Use the same warm ink as the eyes, with a shorter neutral mouth.
+    // Clear the original dark stroke and pale fringe once, without touching eyes.
+    const clean=eraseInk(source,[[76,146,35,8]],'mouth');
+    for(const tex of Object.values(result)){
+      const c=tex.getContext('2d');
+      c.drawImage(clean,75,145,38,11,75,145,38,11);
+      stroke(c,[[80,150],[106,150]],3,INK);
+    }
+  }
+  return result;
+}
+
+
+/* Busy-only forepaws. Source textures and every other mode remain unchanged. */
+function STBusyLayers(rig) {
+  if (rig._busyLayers) return rig._busyLayers;
+  const r=rig.M.rig;
+  const erasePawEnds=(source,isAccessory=false)=>{
+    if(!source) return null;
+    const layer=document.createElement('canvas');layer.width=source.width;layer.height=source.height;
+    const ctx=layer.getContext('2d');ctx.drawImage(source,0,0);
+    ctx.globalCompositeOperation='destination-out';
+    if(rig.M.id==='mj'){
+      // Wings are broader than mammal paws: remove their complete white tips.
+      // A rounded hole here would leave crescent-shaped extra hands at the sides.
+      const top=isAccessory?194:180;
+      ctx.fillRect(0,top,51,236-top);ctx.fillRect(151,top,rig.M.w-151,236-top);
+    }else for(const [px,py] of r.paws){
+      ctx.beginPath();ctx.ellipse(px,py+1,18,13.5,0,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalCompositeOperation='source-over';
+    return layer;
+  };
+  rig._busyLayers={body:erasePawEnds(rig.body),accessory:erasePawEnds(rig.accessory,true)};
+  return rig._busyLayers;
+}
+function STBusyBody(rig){return STBusyLayers(rig).body;}
+function STBusyAccessory(rig){return STBusyLayers(rig).accessory;}
+
+function STBusyKeyboard(c, rig, t, x, y) {
+  const r=rig.M.rig,s=rig.s,ink='#493425';
+  const cuffs={gs:'#ffe0ac',ne:'#8fcfdd',sy:'#ffe6c1',wo:'#405484',sg:'#fff0ce',ym:'#45423a',ks:'#ffe7c3',so:'#8db755',si:'#caa0e2',hj:'#a9cbe8',mj:'#4b4942',hr:'#eca89e'};
+  const paws=r.paws.map(([px,py])=>[x+px*s,y+py*s]);
+  // The tray occludes both resting paw positions; only this single active pair remains.
+  const ky=Math.min(paws[0][1],paws[1][1])-7*s;
+  const targetX=paws.map((p,k)=>p[0]+(k?-4:4)*s);
+  const left=Math.min(80,targetX[0]-16),right=Math.max(240,targetX[1]+16),width=right-left;
+  const rounded=(xx,yy,w,h,rad,fill,stroke=null,line=2)=>{
+    c.beginPath();c.roundRect(xx,yy,w,h,rad);
+    if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=line;c.stroke();}
+  };
+  const phases=[(t/260)%1,(t/260+.5)%1];
+  const lifts=phases.map(q=>3.8*s*(.5-.5*Math.cos(q*Math.PI*2)));
+  c.save();c.lineCap='round';c.lineJoin='round';
+  rounded(left,ky,width,31,6,'#d7cdb9',ink,2.1);
+  rounded(left+5,ky+4,width-10,20,3,'#faf5e8');
+  const cols=13,keyGap=(width-19)/cols;
+  const active=phases[0]<.19||phases[0]>.87?0:phases[1]<.19||phases[1]>.87?1:-1;
+  const beat=Math.floor(t/130);
+  for(let row=0;row<3;row++)for(let key=0;key<cols;key++){
+    const keyX=left+9+key*keyGap;
+    const handNear=active>=0&&Math.abs(keyX+3-targetX[active])<13;
+    const lit=handNear&&row===0;
+    rounded(keyX,ky+6+row*5.4,keyGap-3,3.4,1,lit?'#91b38d':'#c8bea8');
+  }
+  rounded(137,ky+24,46,3,1,'#bcb299');
+  c.fillStyle=beat%2?'#86b882':'#c2d3a2';c.fillRect(right-12,ky+6,3,3);
+  for(let side=0;side<2;side++){
+    const [sx,sy]=r.shoulders[side],[ox,oy]=r.paws[side];
+    // Keep the original upper sleeve, replacing only its end with a short forearm.
+    const isWing=rig.M.id==='mj';
+    const jointX=isWing?(side?151:49):sx+(ox-sx)*.50;
+    const jointY=isWing?185:sy+(oy-sy)*.50;
+    const ax=x+jointX*s,ay=y+jointY*s;
+    const px=targetX[side],py=ky+3*s-lifts[side];
+    const ex=px,ey=py-3*s;
+    const vx=(ox-(isWing?jointX:sx))*s,vy=(oy-(isWing?jointY:sy))*s,len=Math.max(1,Math.hypot(vx,vy));
+    const nx=-vy/len,ny=vx/len,half=8.3*s;
+    c.beginPath();c.moveTo(ax+nx*half,ay+ny*half);
+    c.lineTo(ex+nx*half,ey+ny*half);c.quadraticCurveTo(ex,ey+3*s,ex-nx*half,ey-ny*half);
+    c.lineTo(ax-nx*half,ay-ny*half);c.closePath();
+    c.fillStyle=cuffs[rig.M.id]||'#c9bea5';c.fill();
+    // No transverse line at the shoulder: the new sleeve joins the existing cloth.
+    c.strokeStyle=ink;c.lineWidth=2.25*s;
+    c.beginPath();c.moveTo(ax+nx*half,ay+ny*half);c.lineTo(ex+nx*half,ey+ny*half);
+    c.moveTo(ax-nx*half,ay-ny*half);c.lineTo(ex-nx*half,ey-ny*half);c.stroke();
+    // A single rounded animal forepaw, with no separate human fingers.
+    const contact=phases[side]<.15||phases[side]>.91;
+    const rx=(contact?10.9:10.4)*s,ry=(contact?6.4:7.1)*s;
+    c.fillStyle=r.fur;c.strokeStyle=ink;c.lineWidth=2.5*s;
+    c.beginPath();c.ellipse(px,py,rx,ry,side?.07:-.07,0,Math.PI*2);c.fill();c.stroke();
+    c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.ellipse(px-2*s,py-2*s,4.3*s,1.7*s,-.1,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+}
+
+function STBusySweat(c, rig, t, x, y) {
+  const s=rig.s, r=rig.M.rig;
+  const eye=r.eyes[0], eye2=r.eyes[1]||[172,127,14,17];
+  const a=[eye[0]+eye[2]*.5,eye[1]], b=[eye2[0]+eye2[2]*.5,eye2[1]];
+  const drops=[
+    [a[0],a[1]-29,7.5,0],
+    [b[0]-4,b[1]-26,8.5,.38],
+    [(a[0]+b[0])*.5,Math.min(a[1],b[1])-40,5.7,.68]
+  ];
+  c.save();
+  for(const [lx,ly,size,offset] of drops){
+    const q=(t/980+offset)%1,slide=q*12;
+    const dx=x+lx*s,dy=y+(ly+slide)*s,k=size*s;
+    c.globalAlpha=.68+.3*Math.sin(q*Math.PI);
+    c.fillStyle='#6abddc';c.strokeStyle='#409ebf';c.lineWidth=1.1;
+    c.beginPath();c.moveTo(dx,dy-k*.9);
+    c.bezierCurveTo(dx-k*.3,dy-k*.3,dx-k*.73,dy+k*.15,dx-k*.58,dy+k*.6);
+    c.bezierCurveTo(dx-k*.35,dy+k*1.27,dx+k*.7,dy+k*1.04,dx+k*.62,dy+k*.35);
+    c.bezierCurveTo(dx+k*.56,dy-k*.07,dx+k*.15,dy-k*.5,dx,dy-k*.9);
+    c.closePath();c.fill();c.stroke();
+    c.strokeStyle='rgba(236,253,255,.82)';c.lineWidth=1.7;c.lineCap='round';
+    c.beginPath();c.moveTo(dx-k*.27,dy+k*.1);c.lineTo(dx-k*.3,dy+k*.45);c.stroke();
+  }
+  c.restore();
+}
+
+
+/* ST Universe motion renderer. Original approved textures are embedded per file. */
+(function(){
+'use strict';
+const labels=['원활','보통','바쁨','깜빡임','서서 숨쉬기','걷기','신나기','놀라기','생각하기','졸기','좋아요'];
+const descriptions=['느긋하게 쉬며 숨 고르기','토닥토닥, 차분한 타이핑','식은땀 흘리며 정신없이 타닥타닥','천천히 눈 감았다 뜨기','가만히 서서 포근하게 숨쉬기','양발을 번갈아 아장아장','웃는 눈으로 신나게 폴짝폴짝','눈이 커지며 깜짝 움찔','시선을 살짝 올리고 곰곰이 생각하기','편안히 눈 감고 꾸벅꾸벅','몸을 살랑이며 마음 전하기'];
+const TAU=Math.PI*2, ink='#493425';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function polygon(c,pts,color){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();if(color){c.fillStyle=color;c.fill();}}
+function part(base,paths,inverse=false){const c=canvas(base.width,base.height),b=c.getContext('2d');b.drawImage(base,0,0);b.globalCompositeOperation=inverse?'destination-out':'destination-in';b.beginPath();for(const pts of paths){pts.forEach((p,i)=>i?b.lineTo(...p):b.moveTo(...p));b.closePath();}b.fill();b.globalCompositeOperation='source-over';return c;}
+function rectPath(x,y,w,h){return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];}
+function roundRect(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}}
+async function prepare(M){
+ const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error(M.name+' image could not load'));image.src=M.images.base;});
+ const original=canvas(M.w,M.h);original.getContext('2d').drawImage(image,0,0);const r=M.rig;
+ const expressions=STExpressionTextures(original,M),base=expressions.base,closed=expressions.blink;
+ const ny=r.neck,fy=r.feet;
+ const headPath=r.headPolygon||rectPath(0,0,M.w,ny+1);
+ const headPaintPath=r.headPolygon||rectPath(0,0,M.w,ny+5);
+ const head=part(base,[headPaintPath]),headClosed=part(closed,[headPaintPath]);
+ const heads=Object.fromEntries(Object.entries(expressions).map(([key,face])=>[key,part(face,[headPaintPath])]));
+ const feetPaths=r.footRects.map(([x,y,w,h])=>rectPath(x,y,w,h));
+ const body=part(base,[headPath,...feetPaths],true);
+ const feet=feetPaths.map(p=>part(base,[p]));
+ const accessory=r.accessory?part(base,[rectPath(...r.accessory)]):null;
+ const arms=r.paws.map(([px,py],k)=>{const pts=Array.from({length:24},(_,j)=>[px+Math.cos(j*TAU/24)*15,py+Math.sin(j*TAU/24)*11]);return {image:part(base,[pts]),paw:[px,py]};});
+ const s=Math.min(1,256/M.h,245/M.w);
+ return {M,base,closed,head,headClosed,heads,expressions,body,feet,arms,accessory,s,eyes:r.eyes,ready:true};
+}
+function symbols(c,type,t,x,y){
+ function star(a,b,r){c.fillStyle='#e4b64f';polygon(c,[[a,b-r],[a+3,b-3],[a+r,b],[a+3,b+3],[a,b+r],[a-3,b+3],[a-r,b],[a-3,b-3]],'#e4b64f');}
+ function heart(a,b,r,alpha=1){c.save();c.globalAlpha=alpha;c.fillStyle='#ec8e91';c.beginPath();c.moveTo(a,b+r*.8);c.bezierCurveTo(a-r*1.8,b-r*.3,a-r*.75,b-r*1.7,a,b-r*.65);c.bezierCurveTo(a+r*.75,b-r*1.7,a+r*1.8,b-r*.3,a,b+r*.8);c.fill();c.fillStyle='#ffd8cf';c.beginPath();c.ellipse(a-r*.42,b-r*.48,r*.21,r*.12,-.5,0,TAU);c.fill();c.restore();}
+ if(type===6){star(54,y+28+Math.sin(t/180)*5,7);star(266,y+14-Math.sin(t/180)*5,10);star(245,y+65,4);}
+ if(type===7&&t%3000<900){const q=t%3000;c.save();c.globalAlpha=Math.min(1,q/85)*Math.min(1,(900-q)/180);c.fillStyle='#ca8267';c.font='800 29px system-ui,sans-serif';c.textAlign='center';c.fillText('!',Math.min(281,x+5),Math.max(45,y+13));c.restore();}
+ if(type===8){const bx=235,by=Math.max(26,y-13);roundRect(c,bx-30,by,66,37,15,'#fffdf4','#ddd0b9');c.fillStyle='#fffdf4';polygon(c,[[bx-16,by+31],[bx-24,by+45],[bx-7,by+36]],'#fffdf4');const n=1+Math.floor(t/410)%3;for(let j=0;j<n;j++){c.fillStyle='#a19f7c';c.beginPath();c.arc(bx-16+j*16,by+19,3,0,TAU);c.fill();}}
+ if(type===9){const q=(t%2000)/2000;c.save();c.globalAlpha=Math.sin(q*Math.PI);c.fillStyle='#9e9ab7';c.font='800 18px system-ui,sans-serif';c.fillText('z',252,y+37-q*20);c.font='800 28px system-ui,sans-serif';c.fillText('Z',268,y+13-q*25);c.restore();}
+ if(type===10){for(let k=0;k<2;k++){const q=(t/1800+k*.5)%1;heart(k?61:259,y+74-q*49,k?8:12,Math.sin(q*Math.PI));}}
+}
+function chair(c){
+ roundRect(c,87,173,146,117,24,'#c6cdbc',ink);roundRect(c,96,181,128,90,18,'#e0e4d4');
+ roundRect(c,80,271,160,24,11,'#b1bca4',ink);roundRect(c,68,258,22,13,5,'#a5b298',ink);roundRect(c,230,258,22,13,5,'#a5b298',ink);
+ c.strokeStyle=ink;c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(160,295);c.lineTo(160,326);c.moveTo(122,329);c.lineTo(160,322);c.lineTo(198,329);c.stroke();for(const x of [119,160,201])roundRect(c,x-5,328,10,6,2,ink);
+}
+function keyboard(c,t,busy,rig,x,y){
+ const r=rig.M.rig,s=rig.s,phase=Math.sin(t/(busy?70:155)),ky=y+(r.paws[0][1]+r.paws[1][1])*.5*s+11;
+ roundRect(c,95,ky,130,24,6,'#d4cbb7',ink);roundRect(c,100,ky+3,120,14,3,'#f6f1e5');
+ for(let row=0;row<2;row++)for(let key=0;key<11;key++){const pressed=(key===(phase>0?3:7)&&row===0);roundRect(c,103+key*10,ky+5+row*5,7,3,1,pressed?'#9baa84':'#c2bba9');}
+ roundRect(c,136,ky+17,48,3,1,'#c2bba9');
+ // Small presses use the original forepaw pixels without stretching the sleeves.
+ for(let k=0;k<2;k++){
+  const arm=rig.arms[k],press=Math.max(0,k?phase:-phase)*(busy?4:2.5);
+  c.drawImage(arm.image,Math.round(x),Math.round(y+press),Math.round(rig.M.w*s),Math.round(rig.M.h*s));
+ }
+ if(busy){c.fillStyle='#91b37d';c.globalAlpha=.6+.3*Math.sin(t/90);c.fillRect(215,ky+4,3,3);c.globalAlpha=1;}
+}
+function draw(c,rig,i,t){
+ const {M,s}=rig,r=M.rig,W=320,H=360;
+ c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;
+ const seated=i<4,walking=i===5,typing=i===1||i===2;
+ const feetY=seated?286:316;
+ const bodyCenter=(r.shoulders[0][0]+r.shoulders[1][0])*.5;
+ const baseX=160-bodyCenter*s,baseY=feetY-M.h*s;
+ let dx=0,dy=0,rotate=0,headAngle=0,headDrop=0,bodySy=1,scaleX=1,scaleY=1;
+ const breath=Math.sin(t/620),walk=Math.sin(t/120),jump=(t%1150)/1150;
+ if(i===0){bodySy=1+breath*.012;headAngle=Math.sin(t/2000)*.007;}
+ if(i===1){dy=Math.sin(t/310)*.8;headAngle=Math.sin(t/510)*.008;}
+ if(i===2){dy=Math.sin(t/430)*.35;headAngle=.008+Math.sin(t/480)*.004;}
+ if(i===3){bodySy=1+breath*.008;}
+ if(i===4){bodySy=1+breath*.016;headAngle=Math.sin(t/1700)*.012;}
+ if(walking){dx=Math.sin(t/650)*10;dy=-Math.abs(walk)*2;rotate=Math.sin(t/120)*.013;headAngle=-rotate*.5;}
+ if(i===6){if(jump<.18){scaleY=1-.05*Math.sin(jump/.18*Math.PI);scaleX=1+.025*Math.sin(jump/.18*Math.PI);}else if(jump<.8){dy=-30*Math.sin((jump-.18)/.62*Math.PI);headAngle=Math.sin((jump-.18)/.62*Math.PI)*-.022;}else{scaleY=1-.045*Math.sin((jump-.8)/.2*Math.PI);scaleX=1+.025*Math.sin((jump-.8)/.2*Math.PI);}}
+ if(i===7){const q=t%3000;if(q<430){const recoil=Math.sin(q/430*Math.PI);dy=-7*recoil;headAngle=-.014*recoil;}if(q<900)headDrop=-.9*Math.sin(Math.min(1,q/180)*Math.PI*.5);}
+ if(i===8){headAngle=-.025+Math.sin(t/1400)*.012;headDrop=-.5;bodySy=1+breath*.006;}
+ if(i===9){const q=(1-Math.cos(t/930))/2;headAngle=q*.085;headDrop=q*4;bodySy=1-q*.018;rotate=-.012*q;}
+ if(i===10){rotate=Math.sin(t/430)*.026;dy=-Math.abs(Math.sin(t/430))*2;headAngle=-rotate*.5;}
+ // Ground is separate from the sprite, so jumps visibly leave it.
+ c.fillStyle='rgba(141,113,74,.15)';c.beginPath();const sh=1+dy/140;c.ellipse(160+dx,feetY+5,Math.min(M.w*s*.32,73)*sh,5.5*sh,0,0,TAU);c.fill();
+ if(seated)chair(c);
+ const blinkPeriod=i===3?1900:3400,blinkPhase=(t+(i===3?0:1170))%blinkPeriod;
+ const blinking=i===9?true:(blinkPhase>blinkPeriod-160);
+ const surprisePhase=t%3000;
+ const expressionKey=i===2?'busy':i===6?'happy':i===7?(surprisePhase<900?'surprise':surprisePhase<1030?'blink':blinking?'blink':'base'):i===8?'think':i===9?'sleep':i===10?'love':blinking?'blink':'base';
+ const head=rig.heads[expressionKey];
+ c.save();c.translate(160+dx,feetY+dy);c.rotate(rotate);c.scale(scaleX,scaleY);c.translate(-160,-feetY);
+ const x=baseX,y=baseY;
+ // The feet stay planted during breathing. Walking alternates the original foot pieces.
+ for(let k=0;k<2;k++){
+  const phase=k?walk:-walk,lift=walking?Math.max(0,phase)*-5:0;
+  c.save();c.translate(walking?phase*1.3:0,lift);c.drawImage(rig.feet[k],Math.round(x),Math.round(y),Math.round(M.w*s),Math.round(M.h*s));c.restore();
+ }
+ const jointY=y+r.feet*s;
+ c.save();c.translate(0,jointY);c.scale(1,bodySy);c.translate(0,-jointY);
+ c.drawImage(i===2?STBusyBody(rig):rig.body,Math.round(x),Math.round(y),Math.round(M.w*s),Math.round(M.h*s));c.restore();
+ const shift=(r.neck-r.feet)*s*(bodySy-1),hx=x+M.w*s*.52,hy=y+r.neck*s;
+ c.save();c.translate(hx,hy+shift+headDrop);c.rotate(headAngle);c.translate(-hx,-hy);c.drawImage(head,Math.round(x),Math.round(y),Math.round(M.w*s),Math.round(M.h*s));if(i===2)STBusySweat(c,rig,t,x,y);c.restore();
+ if(rig.accessory)c.drawImage(i===2?STBusyAccessory(rig):rig.accessory,Math.round(x),Math.round(y),Math.round(M.w*s),Math.round(M.h*s));
+ if(i===2)STBusyKeyboard(c,rig,t,x,y);
+ c.restore();
+ if(i===1)keyboard(c,t,false,rig,x,y);
+ const topY=Math.max(28,baseY+dy);symbols(c,i,t,Math.min(278,baseX+M.w*s-13),topY);
+}
+globalThis.STMotion={labels,descriptions,prepare,draw};globalThis.STChair=chair;
+})();
+
+</script>
+<script>
+const ST = globalThis.STMotion;
+let TEAM = {}, rig = null, cur = null, cvs = [];
+const grid = document.getElementById('grid');
+ST.labels.forEach((l, i) => {
+  const f = document.createElement('figure');
+  const c = document.createElement('canvas'); c.width = 320; c.height = 360;
+  f.append(c);
+  const cap = document.createElement('figcaption');
+  cap.innerHTML = `<b>${l}</b><span>${ST.descriptions[i]}</span>`;
+  f.append(cap); grid.append(f); cvs.push(c);
+});
+async function pick(id){
+  cur = id; rig = null;
+  document.querySelectorAll('.who button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  const r = await ST.prepare(TEAM[id]);
+  if (cur === id) rig = r;
+}
+function loop(t){
+  if (rig) cvs.forEach((c, i) => ST.draw(c.getContext('2d'), rig, i, t));
+  requestAnimationFrame(loop);
+}
+fetch("team.json").then(r => r.json()).then(d => {
+  TEAM = d;
+  const who = document.getElementById('who');
+  Object.values(d).forEach(m => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.id = m.id;
+    b.textContent = `${m.name} · ${m.animal}`; b.onclick = () => pick(m.id); who.append(b);
+  });
+  document.getElementById('msg').textContent = '팀원을 고르면 11가지 모션이 움직여요.';
+  const start = (location.hash.slice(1) in d) ? location.hash.slice(1) : Object.keys(d)[0];
+  pick(start); requestAnimationFrame(loop);
+}).catch(() => { document.getElementById('msg').textContent = '캐릭터 데이터를 불러오지 못했어요. 새로고침해 주세요.'; });
+</script>

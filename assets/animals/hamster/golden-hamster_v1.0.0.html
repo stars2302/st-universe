@@ -1,0 +1,422 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>골든 햄스터 모션</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#1f1a1c;--muted:#6b6259;--line:#e3d9c8;--accent:#e8743b;--tile:#efe6d6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17140f;--card:#211d17;--ink:#f3ede4;--muted:#aba091;--line:#3a3329;--accent:#ff9a5c;--tile:#2b2620;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17140f;--card:#211d17;--ink:#f3ede4;--muted:#aba091;--line:#3a3329;--accent:#ff9a5c;--tile:#2b2620;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:14px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 32px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+header canvas{width:88px;height:auto;image-rendering:pixelated;background:var(--tile);border-radius:12px}
+h1{font-family:Jua,sans-serif;font-weight:400;font-size:30px;margin:0;line-height:1.1}
+.sub{color:var(--muted);margin:4px 0 6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.sw{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,138px),1fr));gap:10px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.stage{width:100%;aspect-ratio:3/4;border-radius:8px;background:var(--tile);display:grid;place-items:center;overflow:hidden}
+.stage canvas{height:100%;width:auto;max-width:100%;image-rendering:pixelated}
+.name{font-family:Jua,sans-serif;font-size:17px}
+.meta{font-size:11.5px;color:var(--muted);text-align:center}
+</style>
+<div class="wrap">
+  <header>
+    <canvas id="face" width="48" height="72" role="img" aria-label="골든 햄스터"></canvas>
+    <div>
+      <h1>골든 햄스터</h1>
+      <p class="sub">기본 햄스터 · 햄스터 · v1.0.0</p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+(function(){
+
+  const INK = '#2a1f2b';
+  function shade(hex, t){
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g2 = (n >> 8) & 255, b = n & 255;
+    const f = v => Math.max(0, Math.min(255, Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t)));
+    return '#' + [f(r), f(g2), f(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  let g; // 현재 그리는 캔버스 컨텍스트
+  const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  function fillPoly(pts, col){
+    let minY = Infinity, maxY = -Infinity;
+    pts.forEach(p => { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); });
+    g.fillStyle = col;
+    for (let y = Math.ceil(minY - 0.5); y <= Math.floor(maxY - 0.5); y++){
+      const yc = y + 0.5, xs = [];
+      for (let i = 0; i < pts.length; i++){
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        if ((a[1] <= yc && b[1] > yc) || (b[1] <= yc && a[1] > yc)) xs.push(a[0] + (yc - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+      }
+      xs.sort((p, q) => p - q);
+      for (let k = 0; k + 1 < xs.length; k += 2){ const x0 = Math.round(xs[k]), x1 = Math.round(xs[k + 1]); if (x1 > x0) g.fillRect(x0, y, x1 - x0, 1); }
+    }
+  }
+  function line(x0, y0, x1, y1, col){
+    g.fillStyle = col; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (let n = 0; n < 4000; n++){ g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy){ err += dy; x0 += sx; } if (e2 <= dx){ err += dx; y0 += sy; } }
+  }
+  function disc(cx, cy, r, col){ g.fillStyle = col; for (let y = -r; y <= r; y++){ const w = Math.round(Math.sqrt(r * r - y * y)); g.fillRect(Math.round(cx - w), Math.round(cy + y), 2 * w + 1, 1); } }
+  function oval(cx, cy, rx, ry, col){ g.fillStyle = col; for (let y = -ry; y <= ry; y++){ const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry)))); g.fillRect(Math.round(cx - w), Math.round(cy + y), 2 * w + 1, 1); } }
+  function outlinePass(cnv, col, alphaCut){
+    const c = cnv.getContext('2d'), w = cnv.width, h = cnv.height;
+    const img = c.getImageData(0, 0, w, h), a = img.data, src = new Uint8ClampedArray(a);
+    const r = parseInt(col.slice(1, 3), 16), gg = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16), cut = alphaCut || 128;
+    const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && src[(y * w + x) * 4 + 3] >= 200;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      const i = (y * w + x) * 4; if (src[i + 3] >= cut) continue;
+      if (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1)){ a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = 255; }
+    }
+    c.putImageData(img, 0, 0);
+  }
+
+
+  const MEMBERS = [
+    {id:'gs', name:'광식', role:'팀장', desk:'R2a', animal:'bear',    shirt:'#2f4b7c', pants:'#3a3f4a', acc:['tie'],        deskItems:['books', 'tumbler'], count:2, msg:'다들 화이팅!'},
+    {id:'ne', name:'노을',              desk:'R3a', animal:'fox',     shirt:'#2a9d8f', pants:'#2d3142', acc:['headphones'], deskItems:['plant'],            count:4, msg:'오늘 점심 뭐 먹지'},
+    {id:'sy', name:'서영',              desk:'R4a', animal:'koala',   shirt:'#a78bfa', pants:'#3d405b', acc:['glasses'], glasses:'round',    deskItems:['figure', 'snack'],  count:3, msg:'사무실 미니맵 만드는 중'},
+    {id:'wo', name:'웅',                desk:'R5a', animal:'dog',     shirt:'#4caf50', pants:'#2b2d42', acc:['cap'],        deskItems:['lamp'],             count:0, msg:'커피 수혈 중'},
+    {id:'sg', name:'솔길',              desk:'L2a', animal:'fox',     shirt:'#e76f51', pants:'#2b2d42', acc:[],             deskItems:['cactus'],           count:0, off:true, msg:'휴가 중이에요'},
+    {id:'ym', name:'유민',              desk:'L2b', animal:'cat',     shirt:'#e63946', pants:'#264653', acc:['headphones'], deskItems:['snack', 'figure'],  count:6, msg:'살려주세요'},
+    {id:'ks', name:'권수',              desk:'L3a', animal:'dog',     shirt:'#6c757d', pants:'#353535', fur:'#8b6a52', acc:[], deskItems:['snack', 'tumbler'], count:1, msg:'간식 있어요'},
+    {id:'so', name:'소연',              desk:'L3b', animal:'chick',   shirt:'#f4a261', pants:'#3d405b', acc:['ribbon'],     deskItems:['plant'],            count:2, remote:true, msg:'집에서 일하는 중'},
+    {id:'si', name:'시연',              desk:'L4a', animal:'cat',     shirt:'#ff8fab', pants:'#2d3142', fur:'#f4f0ea', acc:['ribbon'], deskItems:['plant', 'frame'], count:0, msg:'오후도 힘내요'},
+    {id:'hj', name:'화진',              desk:'L4b', animal:'hamster', shirt:'#ffd166', pants:'#2b2d42', acc:['glasses'], glasses:'square',    deskItems:['books'],            count:5, msg:'키보드가 뜨거워요'},
+    {id:'mj', name:'미진',              desk:'L5a', animal:'panda',   shirt:'#80cbc4', pants:'#3a3f4a', acc:[],             deskItems:['cactus', 'lamp'],   count:3, msg:'집중 모드'},
+    {id:'hr', name:'혜림',              desk:'L5b', animal:'rabbit',  shirt:'#90caf9', pants:'#2d3142', acc:['scarf'],      deskItems:['figure', 'plant'],  count:2, msg:'일정외 환영합니다~'}
+  ];
+
+  const STYLE = 'food';
+  const SEAT_X = 16, SEAT_Y = 38;
+  const OUTLINE = {food:'#111111', costume:INK, robe:INK, blob:'#111111'}[STYLE];
+  const ANIMALS = {
+    cat:    {fur:'#f2a65a', light:'#ffe9cf', inner:'#f497a5', ears:'tri'},
+    fox:    {fur:'#e8743b', light:'#fff4ea', inner:'#5a2a18', ears:'tri', cheeks:true},
+    rabbit: {fur:'#f1ece6', light:'#ffffff', inner:'#f6a8b6', ears:'long', nub:true},
+    bear:   {fur:'#a06b45', light:'#e2c09a', inner:'#7a4e2d', ears:'round', muzzle:true},
+    koala:  {fur:'#9aa3ad', light:'#e6e9ec', inner:'#f2dce1', ears:'big', bignose:true},
+    hamster:{fur:'#f3c47a', light:'#fff3dc', inner:'#f497a5', ears:'small', muzzle:true},
+    dog:    {fur:'#d7a46f', light:'#f7e6d0', inner:'#8b5a36', ears:'flop', muzzle:true},
+    chick:  {fur:'#ffe66b', light:'#fff6c9', inner:'#ff9a3c', ears:'tuft', beak:true},
+    chicken:{fur:'#fbf8f0', light:'#ffffff', inner:'#e63946', ears:'comb', beak:true},
+    panda:  {fur:'#f6f6f2', light:'#ffffff', inner:'#2b2b2b', ears:'round', patches:true, muzzle:true, nub:true}
+  };
+  // 음식 스타일에서 각자 맡을 음식 (id → 종류)
+  const FOODS = {gs:'toast', ne:'carrot', sy:'onion', wo:'bacon', sg:'lemon', ym:'candy', ks:'egg', so:'milk', si:'marshmallow', hj:'donut', mj:'celery', hr:'mushroom'};
+  const K = '#111111';
+
+  function seatedLegs(pants, shoe, short){
+    const pS = shade(pants, -0.3), pL = shade(pants, 0.2), y0 = short ? 39 : 38;
+    R(10, y0, 12, 3, pants); R(10, y0, 12, 1, pL);
+    R(7, y0 + 2, 5, 4, pants); R(13, y0 + 2, 5, 4, pS);
+    R(5, y0 + 5, 7, 2, shoe); R(12, y0 + 5, 6, 2, shoe); R(6, y0 + 5, 2, 1, shade(shoe, 0.3));
+  }
+  function earsFor(A, cx, top, size, col, colS, inner, light){
+    // cx: 머리 가운데 x, top: 머리 윗선 y, size: 1(보통) 또는 1.2(큰 머리)
+    const k = size || 1;
+    if (A.ears === 'tri'){
+      for (let i = 0; i < 7; i++){
+        const w = Math.round((1 + i) * k), y = top - Math.round(6 * k) + i;
+        R(cx - Math.round(8 * k) - Math.floor(w / 2), y, w, 1, col); R(cx + Math.round(7 * k) - Math.floor(w / 2), y + 1, w, 1, colS);
+        if (i >= 2 && i <= 5){ R(cx - Math.round(8 * k) - Math.floor(w / 2) + 1, y, Math.max(1, w - 2), 1, inner); R(cx + Math.round(7 * k) - Math.floor(w / 2) + 1, y + 1, Math.max(1, w - 2), 1, shade(inner, -0.15)); }
+      }
+    }
+    if (A.ears === 'long'){ R(cx - 9, top - 14, 6, 17, col); R(cx - 7, top - 12, 2, 12, inner); R(cx + 3, top - 13, 6, 16, colS); R(cx + 5, top - 11, 2, 11, shade(inner, -0.15)); }
+    if (A.ears === 'round'){ disc(cx - 8, top + 1, Math.round(4 * k), A.patches ? '#2b2b2b' : col); disc(cx + 8, top + 1, Math.round(4 * k), A.patches ? '#1a1a1a' : colS); if (!A.patches){ disc(cx - 8, top + 1, Math.round(2 * k), inner); disc(cx + 8, top + 1, Math.round(2 * k), shade(inner, -0.15)); } }
+    if (A.ears === 'big'){ disc(cx - 11, top + 5, Math.round(6 * k), col); disc(cx + 11, top + 5, Math.round(6 * k), colS); disc(cx - 11, top + 5, Math.round(3 * k), light); disc(cx + 11, top + 5, Math.round(3 * k), shade(light, -0.1)); }
+    if (A.ears === 'small'){ disc(cx - 7, top + 1, 3, col); disc(cx + 7, top + 1, 3, colS); disc(cx - 7, top + 1, 1, inner); disc(cx + 7, top + 1, 1, inner); }
+    if (A.ears === 'tuft'){ R(cx - 1, top - 5, 2, 6, shade(col, -0.35)); R(cx + 1, top - 4, 2, 5, shade(col, -0.35)); R(cx - 3, top - 3, 2, 4, shade(col, -0.35)); }
+  }
+  function accOnHead(acc, cx, eyeY, topY, faceOnly){
+    if (acc.includes('glasses')){ [cx - 8, cx - 1].forEach(x => { R(x, eyeY - 2, 6, 1, K); R(x, eyeY + 3, 6, 1, K); R(x, eyeY - 2, 1, 6, K); R(x + 5, eyeY - 2, 1, 6, K); R(x + 1, eyeY - 1, 4, 4, 'rgba(230,244,255,0.45)'); }); R(cx - 2, eyeY, 1, 1, K); }
+    if (faceOnly) return;
+    if (acc.includes('headphones')){ R(cx - 7, topY - 2, 15, 2, '#2d2d35'); R(cx - 9, topY - 1, 2, 5, '#2d2d35'); R(cx + 8, topY - 1, 2, 6, '#2d2d35'); R(cx + 7, topY + 7, 5, 8, '#ef476f'); R(cx + 8, topY + 8, 3, 6, '#ff7a95'); }
+    if (acc.includes('cap')){ oval(cx, topY + 2, 10, 4, '#264653'); R(cx - 10, topY + 3, 20, 3, '#264653'); R(cx - 15, topY + 5, 12, 2, '#1b333d'); }
+    if (acc.includes('beanie')){ oval(cx, topY + 2, 11, 5, '#e63946'); R(cx - 11, topY + 4, 22, 3, '#ff6b74'); disc(cx, topY - 4, 2, '#ffffff'); }
+    if (acc.includes('ribbon')){ R(cx + 3, topY - 1, 3, 3, '#ff6fa0'); R(cx + 7, topY - 1, 3, 3, '#ff6fa0'); R(cx + 6, topY, 1, 1, '#d94a7a'); }
+  }
+
+
+  // ---------- 4) 동글 동물: 머리=몸 한 덩어리, 짧은 손발, 굵은 외곽선 ----------
+  // 안경 종류: 'round' 동글 금테 | 'square' 네모 뿔테 | 'big' 큰 컬러테 — 팀원마다 MEMBERS의 glasses 값으로 고름 (없으면 round)
+  let GLASSES = 'round';
+  const GLASS_TYPES = {
+    round: {col:'#b8902a', lens:'rgba(255,248,220,0.35)', y:22, rows:['.XXXX.', 'X....X', 'X....X', 'X....X', 'X....X', '.XXXX.']},
+    square:{col:'#4a2f22', lens:'rgba(220,235,255,0.35)', y:22, rows:['XXXXXX', 'XXXXXX', 'X....X', 'X....X', 'X....X', 'XXXXXX']},
+    big:   {col:'#ff6f91', lens:'rgba(255,230,240,0.40)', y:21, rows:['.XXXX.', 'XX..XX', 'X....X', 'X....X', 'X....X', 'XX..XX', '.XXXX.']}
+  };
+  // 헤드폰 컵 색 (팀원 id → 색)
+  const HP_COL = {ne:'#5ec2b7', ym:'#ef476f'};
+  const BC = 15, BCY = 27; // 몸통 원 중심
+  const bP = (a, r) => [BC + r * Math.cos(a * Math.PI / 180), BCY + r * Math.sin(a * Math.PI / 180)];
+  const lerp2 = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+
+  function blobEars(A, m, fur, furS){
+    if (A.ears === 'tri'){
+      // 몸통 안쪽에서 바로 솟는 기울어진 삼각 귀 (몸통보다 먼저 그려서 이음새가 없음)
+      const fox = m.animal === 'fox';
+      const inner = fox ? '#fff0e0' : A.inner;
+      // 여우: 좁고 뾰족하게 / 고양이: 밑동이 넓고 조금 낮게
+      const E = fox ? {b1:-154, b2:-100, ap:-126, r:20} : {b1:-166, b2:-94, ap:-131, r:18.5};
+      [{b1:E.b1, b2:E.b2, ap:E.ap, col:fur, inn:inner}, {b1:-180 - E.b1, b2:-180 - E.b2, ap:-180 - E.ap, col:furS, inn:shade(inner, -0.12)}].forEach(sd => {
+        const p1 = bP(sd.b1, 9), p2 = bP(sd.b2, 9), pa = bP(sd.ap, E.r);
+        fillPoly([p1, pa, p2], sd.col);
+        const c = [(p1[0] + p2[0] + pa[0]) / 3, (p1[1] + p2[1] + pa[1]) / 3];
+        fillPoly([lerp2(p1, c, 0.5), lerp2(pa, c, 0.38), lerp2(p2, c, 0.5)], sd.inn);
+        if (fox) fillPoly([lerp2(pa, p1, 0.32), pa, lerp2(pa, p2, 0.32)], '#3a2018');
+      });
+      return;
+    }
+    if (A.ears === 'long'){
+      // 토끼: 끝이 둥근 긴 귀, 살짝 바깥으로 기울고 밑동은 몸통 안에서 시작
+      const rot = (cx, cy, rx, ry, deg, col) => { const a = deg * Math.PI / 180, pts = [];
+        for (let i = 0; i < 28; i++){ const t = i / 28 * Math.PI * 2, x = rx * Math.cos(t), y = ry * Math.sin(t); pts.push([cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]); }
+        fillPoly(pts, col); };
+      rot(10, 7.5, 3.6, 10.5, -10, fur); rot(10.3, 6, 1.6, 7, -10, A.inner);
+      rot(21, 7.5, 3.6, 10.5, 10, furS); rot(20.7, 6, 1.6, 7, 10, shade(A.inner, -0.12));
+      return;
+    }
+    if (A.ears === 'tuft'){
+      // 병아리 머리털 (몸통 색 깃털 세 가닥)
+      R(15, 10, 1, 6, fur); R(14, 11, 1, 1, fur); R(16, 12, 2, 1, fur); R(17, 11, 1, 1, fur); R(12, 13, 2, 1, fur); R(12, 12, 1, 1, fur);
+      return;
+    }
+    if (A.ears === 'comb'){
+      // 닭 볏 (빨간 세 봉우리)
+      disc(12, 14, 2, '#e63946'); disc(15, 12, 3, '#e63946'); disc(19, 14, 2, '#d62c3a'); R(14, 11, 2, 1, '#ff6b74');
+      return;
+    }
+    earsFor(A, 16, 14, 1, A.patches ? '#2b2b2b' : fur, A.patches ? '#1a1a1a' : furS, A.inner, A.light);
+  }
+
+  function blobHeadphoneBand(){
+    // 머리 뒤로 넘어가는 밴드 (몸통·귀보다 먼저 그려서 뒤쪽에 걸림)
+    for (let a = 184; a <= 356; a += 2){ const x = BC + 15 * Math.cos(a * Math.PI / 180), y = 24 + 14 * Math.sin(a * Math.PI / 180); R(x - 1, y - 1, 3, 3, '#2d2d35'); }
+    for (let a = 200; a <= 300; a += 3){ const x = BC + 15 * Math.cos(a * Math.PI / 180), y = 24 + 14 * Math.sin(a * Math.PI / 180); R(x, y - 1, 1, 1, '#6a6a80'); }
+  }
+  function blobHeadphoneCups(col){
+    const colL = shade(col, 0.35), colD = shade(col, -0.28);
+    [[0, 3], [30, 26]].forEach(([x, padX], i) => {
+      R(padX, 21, 2, 8, '#3d3d4a'); R(padX, 22, 2, 1, '#55556a');           // 쿠션
+      oval(x, 25, 3, 5, '#2d2d35');                                           // 컵 테두리
+      oval(x, 25, 2, 4, i ? colD : col);                                      // 컵
+      R(x - 1, 22, 1, 3, colL); R(x, 21, 1, 1, colL);                         // 하이라이트
+      R(x - 1, 27, 2, 1, i ? shade(colD, -0.2) : colD);
+    });
+  }
+  function blobGlasses(type){
+    const T = GLASS_TYPES[type] || GLASS_TYPES.round, y0 = T.y;
+    [8, 15].forEach(x0 => {
+      R(x0 + 1, y0 + 1, 4, T.rows.length - 2, T.lens);
+      T.rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'X') R(x0 + i, y0 + j, 1, 1, T.col); });
+      R(x0 + 1, y0 + (T.rows[1][1] === 'X' ? 2 : 1), 1, 1, 'rgba(255,255,255,0.85)');
+    });
+    R(14, y0 + 2, 1, 1, T.col);                       // 브릿지
+    R(6, y0 + 1, 2, 1, T.col); R(21, y0 + 1, 2, 1, T.col); // 안경다리
+  }
+
+  // ---------- 동글 동물: 머리=몸 한 덩어리 + 자세별 손발 ----------
+  const PAD = '#ff9aa8', PAD_D = '#e8768a';
+  // 손 하나 (cx, cy 가운데). jelly: 젤리 보이게, dark: 테두리 색
+  function paw(cx, cy, col, edge, jelly){
+    oval(cx, cy, 4, 3, edge); oval(cx, cy, 3, 2, col);
+    if (jelly){ R(cx - 2, cy - 1, 1, 1, PAD); R(cx, cy - 2, 1, 1, PAD); R(cx + 2, cy - 1, 1, 1, PAD); R(cx - 1, cy, 3, 2, PAD); R(cx - 1, cy + 1, 3, 1, PAD_D); }
+  }
+  function wing(cx, cy, col, edge){ oval(cx, cy, 4, 3, edge); oval(cx, cy, 3, 2, col); R(cx - 3, cy + 1, 2, 1, edge); }
+
+  // 머리·몸통·얼굴·액세서리 (자세와 상관없는 부분)
+  function blobCore(m, blink){
+    const A = Object.assign({}, ANIMALS[m.animal] || ANIMALS.cat, m.inner ? {inner:m.inner} : {}, m.light ? {light:m.light} : {}), acc = m.acc || [];
+    const fur = m.fur || A.fur, furS = shade(fur, -0.15), light = A.light, shirt = m.shirt;
+    const bird = !!A.beak, panda = !!A.patches;
+    if (acc.includes('headphones')) blobHeadphoneBand();
+    blobEars(A, m, fur, furS);
+    oval(16, 28, 13, 13, furS); oval(15, 27, 12, 12, fur);
+    R(8, 18, 6, 1, shade(fur, 0.3)); R(6, 20, 3, 1, shade(fur, 0.3));
+    if (A.ears === 'tuft' || A.ears === 'comb') R(15, 15, 1, 1, fur);
+    if (shirt){ R(6, 34, 20, 6, shirt); R(5, 35, 22, 4, shirt); R(21, 34, 5, 6, shade(shirt, -0.25)); }
+    if (A.ears === 'flop'){ R(3, 18, 4, 10, shade(fur, -0.35)); R(25, 18, 4, 10, shade(fur, -0.45)); }
+    if (panda){
+      oval(10, 25, 3, 4, '#2b2b2b'); R(7, 27, 2, 2, '#2b2b2b'); R(8, 29, 1, 1, '#2b2b2b');
+      oval(18, 25, 3, 4, '#2b2b2b'); R(20, 27, 2, 2, '#2b2b2b'); R(20, 29, 1, 1, '#2b2b2b');
+      oval(14, 30, 5, 3, light);
+      if (blink || m.eyes === 'sleepy'){ R(9, 25, 3, 1, '#ffffff'); R(17, 25, 3, 1, '#ffffff'); }
+      else { R(10, 24, 2, 2, '#ffffff'); R(11, 25, 1, 1, K); R(17, 24, 2, 2, '#ffffff'); R(17, 25, 1, 1, K); }
+      R(13, 28, 3, 2, K); R(14, 30, 1, 1, K); R(13, 31, 1, 1, K); R(15, 31, 1, 1, K);
+      R(6, 31, 2, 1, '#ff9aa8'); R(21, 31, 2, 1, '#ff9aa8');
+      if (acc.includes('glasses')) blobGlasses(m.glasses || GLASSES);
+    } else {
+      if (A.muzzle || A.bignose) oval(13, 29, 6, 3, light);
+      else if (A.cheeks) oval(12, 29, 8, 3, light);
+      blobEyes(m, blink);
+      if (acc.includes('glasses')) blobGlasses(m.glasses || GLASSES);
+      if (bird){
+        if (A.ears === 'comb'){ R(12, 28, 4, 2, '#ffb000'); R(13, 30, 2, 1, '#e68a00'); R(13, 31, 2, 3, '#e63946'); R(14, 34, 1, 1, '#d62c3a'); }
+        else { R(13, 28, 3, 1, '#ff9a3c'); R(14, 29, 1, 1, '#e66a00'); }
+      }
+      else if (A.bignose){ R(11, 27, 4, 3, '#3a3a44'); }
+      else { R(12, 28, 3, 2, m.animal === 'bear' || m.animal === 'dog' ? '#3a2422' : '#e0607a'); R(12, 31, 3, 1, K); }
+      R(7, 30, 2, 1, '#ff9aa8'); R(19, 30, 2, 1, '#ff9aa8');
+    }
+    if (acc.includes('headphones')) blobHeadphoneCups(HP_COL[m.id] || '#ef476f');
+    accOnHead(acc.filter(a => a !== 'glasses' && a !== 'headphones'), 14, 25, 15, false);
+    if (acc.includes('tie')){ R(14, 33, 3, 6, '#d23a48'); }
+    if (acc.includes('scarf')){ R(6, 32, 20, 3, '#f28482'); R(19, 35, 3, 4, '#f28482'); }
+  }
+  // 눈 타입: round 순둥(기본) | sharp 날카로운 | sleepy 졸린. 어두운 털은 eyeCol(밝은 눈) + 검은 눈동자
+  // 몸 옆에 붙은 짧은 팔: x = 바깥 끝 열, side -1 왼쪽 / 1 오른쪽
+  function nub(x, y, col, crease, side){
+    const xi = side < 0 ? x : x - 3, inset = side < 0 ? 1 : 0;
+    R(xi, y + 1, 4, 4, col); R(xi + inset, y, 3, 1, col); R(xi + inset, y + 5, 3, 1, col);
+    R(side < 0 ? xi + 3 : xi, y + 1, 1, 3, crease);
+  }
+  // 앞으로 나온 팔 (무릎 키보드 칠 때)
+  function fnub(cx, cy, col, cr){ oval(cx, cy, 3, 3, '#111111'); oval(cx, cy, 2, 2, col); R(cx - 1, cy + 2, 3, 1, cr); R(cx - 1, cy - 1, 1, 1, shade(col, 0.35)); }
+  // 앉은 자세 팔: 0 = 옆에 붙임 / 1·2 = 무릎 키보드를 번갈아 누름
+  function nubSit(frame, c1, c2, cr, noLap){
+    if (!frame){ nub(2, 30, c1, cr, -1); nub(30, 30, c2, cr, 1); return; }
+    const lDown = frame === 1, rDown = frame === 2;
+    if (!noLap){
+      R(5, 36, 22, 3, '#d9dde3'); R(5, 35, 22, 1, '#f3f5f8'); R(5, 39, 22, 1, '#9aa0ab');
+      for (let i = 0; i < 7; i++) R(7 + i * 3, 37, 2, 1, '#9aa0ab');
+      if (lDown) R(10, 37, 2, 1, '#7cc6ff');
+      if (rDown) R(19, 37, 2, 1, '#7cc6ff');
+    }
+    fnub(10, lDown ? 35 : 32, c1, cr); fnub(21, rDown ? 35 : 32, c1, cr);
+  }
+  function nubCols(L){ return L.A.patches ? ['#2b2b2b', '#2b2b2b', '#111111'] : [L.fur, shade(L.fur, -0.15), shade(L.fur, -0.3)]; }
+  function blobEyes(m, blink){
+    const ty = m.eyes || 'round', ec = m.eyeCol || K, pup = m.eyeCol ? K : null;
+    if (blink){ R(9, 26, 3, 1, pup ? ec : K); R(16, 26, 3, 1, pup ? ec : K); return; }
+    if (ty === 'sleepy'){ R(9, 25, 3, 1, pup ? ec : K); R(10, 26, 2, 1, pup || ec); R(16, 25, 3, 1, pup ? ec : K); R(16, 26, 2, 1, pup || ec); return; }
+    if (ty === 'sharp'){
+      R(9, 24, 1, 1, ec); R(9, 25, 3, 1, ec); R(10, 26, 2, 1, ec);
+      R(18, 24, 1, 1, ec); R(16, 25, 3, 1, ec); R(16, 26, 2, 1, ec);
+      if (pup){ R(10, 24, 1, 3, pup); R(17, 24, 1, 3, pup); } else { R(10, 25, 1, 1, '#ffffff'); R(17, 25, 1, 1, '#ffffff'); }
+      return;
+    }
+    R(10, 24, 2, 3, ec); R(17, 24, 2, 3, ec);
+    if (pup){ R(11, 25, 1, 2, pup); R(17, 25, 1, 2, pup); }
+    R(10, 24, 1, 1, '#ffffff'); R(17, 24, 1, 1, '#ffffff');
+  }
+  function limbCols(m){
+    const A = ANIMALS[m.animal] || ANIMALS.cat, fur = m.fur || A.fur;
+    const panda = !!A.patches, bird = !!A.beak;
+    return {A, fur, bird, col: panda ? '#2b2b2b' : fur, colS: panda ? '#1a1a1a' : shade(fur, -0.15), edge: panda ? '#111111' : shade(fur, -0.45)};
+  }
+
+  // 앉은 모습: 발바닥이 앞으로, 손은 몸 앞에서 키보드 (tap: 0/1/2)
+  function drawSit(m, o){
+    const L = limbCols(m), tap = o.frame === 1 ? -1 : 0, tap2 = o.frame === 2 ? -1 : 0;
+    if (L.bird){ R(9, 40, 4, 2, '#ff9a3c'); R(8, 42, 6, 1, '#f08a24'); R(18, 40, 4, 2, '#ff9a3c'); R(17, 42, 6, 1, '#f08a24'); }
+    else { paw(10, 41, L.col, L.edge, true); paw(21, 41, L.colS, L.edge, true); }
+    blobCore(m, o.blink);
+    if (L.bird){ wing(5, 33 + tap, shade(L.fur, -0.12), shade(L.fur, -0.4)); wing(26, 33 + tap2, shade(L.fur, -0.22), shade(L.fur, -0.45)); }
+    else if (L.A.nub){ const [c1, c2, cr] = nubCols(L); nubSit(o.frame || 0, c1, c2, cr, m.noLap); }
+    else { paw(8, 36 + tap, L.col, L.edge, true); paw(23, 36 + tap2, L.colS, L.edge, true); }
+  }
+  // 서 있는 모습: step 0 차렷 / 1·2 걷기, wave 0 없음 / 1·2 손 흔들기
+  function drawStand(m, o){
+    const L = limbCols(m), step = o.step || 0, wave = o.wave || 0;
+    const lUp = step === 1 ? 1 : 0, rUp = step === 2 ? 1 : 0;
+    if (L.bird){
+      R(11, 39, 1, 4 - lUp, '#f08a24'); R(9, 43 - lUp, 4, 1, '#ff9a3c');
+      R(19, 39, 1, 4 - rUp, '#f08a24'); R(18, 43 - rUp, 4, 1, '#ff9a3c');
+    } else {
+      R(8, 38, 7, 6 - lUp, L.edge); R(9, 38, 5, 5 - lUp, L.col); R(9, 42 - lUp, 5, 1, shade(L.col, -0.2));
+      R(17, 38, 7, 6 - rUp, L.edge); R(18, 38, 5, 5 - rUp, L.colS); R(18, 42 - rUp, 5, 1, shade(L.colS, -0.2));
+    }
+    blobCore(m, o.blink);
+    const swing = step === 1 ? -1 : step === 2 ? 1 : 0;
+    if (L.bird){ wing(4, 35 + swing, shade(L.fur, -0.12), shade(L.fur, -0.4)); }
+    else if (L.A.nub){ const [c1, c2, cr] = nubCols(L); nub(2, 30 + swing, c1, cr, -1); if (!wave) nub(30, 30 - swing, c2, cr, 1); else { nub(30, 18 + (wave === 1 ? 0 : 1), c2, cr, 1); } }
+    else paw(4, 36 + swing, L.col, L.edge, false);
+    if (wave && !L.A.nub){
+      // 오른손 번쩍 + 젤리 보이게
+      const wy = wave === 1 ? 19 : 20, wx = wave === 1 ? 29 : 30;
+      R(26, 25, 3, 5, L.edge); R(27, 25, 1, 5, L.colS);
+      if (L.bird) wing(wx, wy, shade(L.fur, -0.22), shade(L.fur, -0.45)); else paw(wx, wy, L.colS, L.edge, true);
+    } else if (!L.A.nub) {
+      if (L.bird) wing(27, 35 - swing, shade(L.fur, -0.22), shade(L.fur, -0.45)); else paw(27, 36 - swing, L.colS, L.edge, false);
+    }
+  }
+  // 의자 (앉은 모습 뒤에)
+  function drawChair(){
+    const col = '#4b5a73', cS = shade(col, -0.25), cL = shade(col, 0.22), metal = '#6b7280', metalD = '#3b404a';
+    R(4, 15, 23, 22, cS); R(5, 16, 21, 20, col); R(6, 16, 8, 1, cL); R(5, 16, 1, 12, cL);
+    R(-2, 31, 5, 2, metalD); R(-1, 33, 2, 5, metalD); R(28, 31, 5, 2, metalD); R(29, 33, 2, 5, metalD);
+    R(0, 37, 32, 4, col); R(0, 37, 32, 1, cL); R(0, 40, 32, 1, cS);
+    R(14, 41, 4, 6, metal); R(15, 41, 1, 6, '#9aa1ad');
+    R(3, 47, 26, 2, metalD); R(13, 46, 6, 1, metalD);
+    [4, 16, 27].forEach(x => { disc(x, 50, 1, '#1f2228'); });
+  }
+
+  // ---------- 스프라이트 ----------
+  const W = 48, H = 72, OX = 8, OY = 16;
+  function mk(fn){
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    g = c.getContext('2d'); g.translate(OX, OY); fn(); g.setTransform(1, 0, 0, 1, 0, 0);
+    outlinePass(c, '#111111'); return c;
+  }
+  let chairImg = null;
+  const chair = () => chairImg || (chairImg = mk(drawChair));
+  const cache = new Map();
+  function spr(m, pose, o){
+    const key = m.id + m.animal + (m.glasses || '') + pose + JSON.stringify(o);
+    if (!cache.has(key)) cache.set(key, mk(() => (pose === 'sit' ? drawSit : drawStand)(m, o)));
+    return cache.get(key);
+  }
+
+
+  const V = {"animal": "hamster", "title": "골든 햄스터", "props": {}, "eyeLabel": "순둥한 눈"};
+  const m = Object.assign({id:'v', acc:[], shirt:'#b8c4cc'}, V.props, {animal:V.animal});
+  const chips = document.getElementById('chips');
+  const fur = m.fur || ANIMALS[m.animal].fur;
+  chips.innerHTML = '<span><i class="sw" style="background:' + fur + '"></i>털 ' + fur + '</span><span>' + V.eyeLabel + '</span><span>모션 7종</span>';
+  const blinkAt = (t, s) => ((t + s * 377) % 2600) < 150;
+  const MO = [
+    ['원활', '일정외 0~1개 · 가만히, 가끔 깜빡', (t, s) => ({img: spr(m, 'sit', {frame:0, blink: blinkAt(t, s)}), chair:true})],
+    ['보통', '일정외 2~4개 · 꾸준히 타이핑', (t, s) => ({img: spr(m, 'sit', {frame: 1 + Math.floor(t / 220) % 2, blink: blinkAt(t, s)}), chair:true})],
+    ['바쁨', '일정외 5개 이상 · 빠른 타이핑 + 땀', (t, s) => ({img: spr(m, 'sit', {frame: 1 + Math.floor(t / 90) % 2, blink:false}), dx: Math.floor(t / 70) % 2 ? 1 : 0, chair:true, fx:'sweat'})],
+    ['깜빡임', '가만히 있다가 눈 깜빡', (t, s) => ({img: spr(m, 'sit', {frame:0, blink: (t % 1400) < 160}), chair:true})],
+    ['서서 숨쉬기', '서 있을 때 기본', (t, s) => ({img: spr(m, 'stand', {blink: blinkAt(t, s)}), dy: Math.floor((t + s * 200) / 700) % 2 ? 0 : -1})],
+    ['걷기', '자리로 오갈 때', (t, s) => { const k = Math.floor(t / 260) % 4; return {img: spr(m, 'stand', {step: [1, 0, 2, 0][k]}), dy: k % 2 ? 0 : -1}; }],
+    ['손 흔들기', '출근·인사할 때', (t, s) => ({img: spr(m, 'stand', {wave: 1 + Math.floor(t / 300) % 2, blink: blinkAt(t, s)})})]
+  ];
+  const grid = document.getElementById('grid'), live = [];
+  MO.forEach(([name, meta, anim], i) => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = '<div class="stage"><canvas width="48" height="72" role="img"></canvas></div><div class="name"></div><div class="meta"></div>';
+    c.querySelector('.name').textContent = name; c.querySelector('.meta').textContent = meta;
+    const v = c.querySelector('canvas'); v.setAttribute('aria-label', V.title + ' ' + name);
+    grid.appendChild(c); live.push({v, anim, seed: i});
+  });
+  live.push({v: document.getElementById('face'), anim: MO[0][2], seed: 9});
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(t){
+    live.forEach(L => {
+      const st = L.anim(reduce ? 0 : t, L.seed), x = L.v.getContext('2d');
+      x.clearRect(0, 0, W, H);
+      if (st.chair) x.drawImage(chair(), 0, 0);
+      x.drawImage(st.img, st.dx || 0, st.dy || 0);
+      if (st.fx === 'sweat' && !reduce){
+        const p = (t % 600) / 600, yy = OY + 14 + Math.floor(p * 8);
+        x.fillStyle = '#7cc6ff'; x.fillRect(OX + 29, yy, 1, 1); x.fillRect(OX + 28, yy + 1, 3, 2); x.fillStyle = '#ffffff'; x.fillRect(OX + 28, yy + 1, 1, 1);
+        const q = ((t + 300) % 600) / 600, y2 = OY + 16 + Math.floor(q * 8);
+        x.fillStyle = '#7cc6ff'; x.fillRect(OX - 1, y2, 1, 1); x.fillRect(OX - 2, y2 + 1, 3, 2);
+      }
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

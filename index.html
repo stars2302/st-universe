@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ST유니버스 버전 기록</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 왼쪽 고정 사이드바(메뉴 + 서브메뉴) | 오른쪽 본문. 폰에서는 사이드바가 위쪽 접는 메뉴로 */
+:root{
+  --bg:#eef0f3; --side:#e4e8ee; --surface:#ffffff; --line:#d6dbe3; --fg:#1f2530; --muted:#5f6876;
+  --accent:#3b6fd8; --accent-soft:#e2eafb; --new:#1d8a5b; --shade:rgba(20,24,32,.55);
+  --display:'Jua','IBM Plex Sans KR',system-ui,sans-serif;
+  --body:'IBM Plex Sans KR',system-ui,-apple-system,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15181e; --side:#1a1e25; --surface:#1f232b; --line:#2e3440; --fg:#e7eaf0; --muted:#9aa3b2;
+  --accent:#7fa6f2; --accent-soft:#25314a; --new:#5cc796; --shade:rgba(0,0,0,.72); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15181e; --side:#1a1e25; --surface:#1f232b; --line:#2e3440; --fg:#e7eaf0; --muted:#9aa3b2;
+  --accent:#7fa6f2; --accent-soft:#25314a; --new:#5cc796; --shade:rgba(0,0,0,.72); color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0; font-size:14px; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px)}
+img{max-width:100%}
+[hidden]{display:none !important}
+body{background:var(--bg); color:var(--fg); font-family:var(--body); line-height:1.6}
+.app{display:grid; grid-template-columns:248px minmax(0,1fr); min-height:100%}
+aside{background:var(--side); border-right:1px solid var(--line); position:sticky; top:0; height:100vh; overflow-y:auto;
+  padding-block:22px 28px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:14px;
+  display:flex; flex-direction:column; gap:18px}
+.brand{font-family:var(--display); font-size:22px; line-height:1.2}
+.brand small{display:block; font-family:var(--body); font-size:12px; color:var(--muted); margin-top:2px}
+.menu{display:flex; flex-direction:column; gap:2px; margin:0; padding:0; list-style:none}
+.menu details{border-radius:8px}
+.menu summary, .menu a.top{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; font-weight:600; color:var(--fg); text-decoration:none}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary::after{content:'›'; margin-left:auto; color:var(--muted); transition:transform .15s}
+.menu details[open] summary::after{transform:rotate(90deg)}
+.menu summary:hover, .menu a.top:hover{background:var(--surface)}
+.sub{display:flex; flex-direction:column; gap:1px; padding:2px 0 6px 12px; margin-left:10px; border-left:1px solid var(--line)}
+.sub a{display:flex; gap:8px; align-items:baseline; padding:4px 10px; border-radius:6px; color:var(--muted); text-decoration:none; font-size:13.5px}
+.sub a b{font-family:var(--mono); font-weight:500; font-size:12.5px; color:var(--fg)}
+.sub a:hover{background:var(--surface); color:var(--fg)}
+.menu a[aria-current="page"]{background:var(--accent); color:#fff}
+.menu a[aria-current="page"] b{color:#fff}
+.side-foot{margin-top:auto; font-size:12px; color:var(--muted)}
+main{min-width:0; padding-block:30px 64px; padding-left:clamp(16px,4vw,48px); padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.content{max-width:1080px; display:flex; flex-direction:column; gap:22px}
+.eyebrow{font-size:12px; letter-spacing:.06em; color:var(--muted); font-weight:600}
+h1{font-family:var(--display); font-weight:400; font-size:clamp(26px,4vw,36px); margin:0; line-height:1.25; text-wrap:balance}
+h2{font-family:var(--display); font-weight:400; font-size:22px; margin:0}
+.lead{margin:0; color:var(--muted); max-width:66ch}
+.block{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 20px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.block p, .block ul{margin:0; max-width:68ch}
+.block ul{padding-left:20px; display:flex; flex-direction:column; gap:4px}
+.cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px}
+.checks{list-style:none; padding-left:0 !important}
+.checks li{display:flex; gap:8px; align-items:flex-start}
+.checks li::before{content:''; flex:none; width:15px; height:15px; margin-top:4px; border:1.5px solid var(--muted); border-radius:4px}
+.checks li.done::before{background:var(--new); border-color:var(--new)}
+.checks li.done{color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:560px}
+th,td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+th{color:var(--muted); font-weight:600; font-size:12.5px}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px}
+.card{all:unset; box-sizing:border-box; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; min-width:0; transition:transform .15s, border-color .15s}
+.card:hover{border-color:var(--accent); transform:translateY(-2px)}
+.card:focus-visible, .menu a:focus-visible, .menu summary:focus-visible, .btn:focus-visible, .chip:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.thumb{aspect-ratio:3/2; max-width:100%; background:var(--accent-soft); display:grid; place-items:center; overflow:hidden}
+.thumb img{width:100%; height:100%; object-fit:cover; object-position:top}
+.thumb.fit img{object-fit:contain; padding:10px; box-sizing:border-box; image-rendering:pixelated}
+.thumb .ph{font-family:var(--mono); color:var(--accent); font-size:20px}
+.meta{padding:12px 14px 14px; display:flex; flex-direction:column; gap:4px; min-width:0}
+.row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.ver{font-family:var(--mono); font-weight:500; font-size:13.5px; color:var(--accent)}
+.badge{font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--new); border:1px solid currentColor; border-radius:999px; padding:0 7px}
+.name{font-weight:600}
+.desc{color:var(--muted); font-size:13px; margin:0; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{font:inherit; font-size:12.5px; border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:999px; padding:3px 10px; cursor:pointer; text-decoration:none}
+.chip:hover{border-color:var(--accent)}
+.member{display:grid; grid-template-columns:minmax(0,180px) minmax(0,1fr); gap:20px; align-items:start}
+.member .portrait{background:var(--accent-soft); border-radius:12px; aspect-ratio:3/4; display:grid; place-items:center; max-width:100%}
+.member .portrait img{max-width:80%; max-height:90%}
+.kv{display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.btn{font:inherit; font-size:14px; border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:8px; padding:6px 12px; cursor:pointer; text-decoration:none; display:inline-flex}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+.links{display:flex; flex-direction:column}
+.links a{display:flex; gap:12px; align-items:baseline; padding:10px 2px; border-bottom:1px solid var(--line); color:var(--fg); text-decoration:none}
+.links a:last-child{border-bottom:0}
+.links a span{color:var(--muted); font-size:12.5px; margin-left:auto; white-space:nowrap}
+.links a:hover b{color:var(--accent)}
+.viewer{position:fixed; inset:0; z-index:30; background:var(--shade); display:flex; flex-direction:column; gap:10px;
+  padding:max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))}
+.vbar{display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:var(--surface); border-radius:10px; padding:8px 12px}
+.vbar .t{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600}
+.viewer iframe{flex:1; width:100%; border:0; border-radius:10px; background:#fff}
+.viewer .imgwrap{flex:1; overflow:auto; background:var(--surface); border-radius:10px; display:grid; place-items:center; padding:12px}
+.viewer .imgwrap img{max-width:100%; image-rendering:pixelated}
+.menu-toggle{display:none}
+@media (max-width: 820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  aside{position:sticky; top:env(safe-area-inset-top, 0px); height:auto; max-height:none; z-index:20; padding-block:12px; padding-right:max(16px, env(safe-area-inset-right, 0px)); border-right:0; border-bottom:1px solid var(--line); gap:10px}
+  body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:25; background:var(--side)}
+  .brand-row{display:flex; align-items:center; gap:10px}
+  .menu-toggle{display:inline-flex; margin-left:auto}
+  aside:not(.open) .menu, aside:not(.open) .side-foot{display:none}
+  aside.open{max-height:80vh; overflow-y:auto}
+  main{padding-left:max(16px, env(safe-area-inset-left, 0px))}
+  .member{grid-template-columns:minmax(0,1fr)}
+  .member .portrait{max-width:200px}
+}
+@media (prefers-reduced-motion: reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
+
+<div class="app">
+  <aside id="side">
+    <div class="brand-row">
+      <div class="brand">ST유니버스<small>버전 기록 · 자료 모음</small></div>
+      <button class="btn menu-toggle" id="mt" type="button" aria-expanded="false" aria-controls="side">메뉴</button>
+    </div>
+    <ul class="menu" id="menu"></ul>
+    <div class="side-foot" id="sidefoot"></div>
+  </aside>
+  <main><div class="content" id="view"></div></main>
+</div>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="vbar">
+    <span class="t" id="vtitle"></span>
+    <a class="btn" id="vopen" href="#" target="_blank" rel="noopener">새 탭에서 열기</a>
+    <button class="btn primary" id="vclose" type="button">닫기 (Esc)</button>
+  </div>
+  <iframe id="vframe" title="미리보기"></iframe>
+  <div class="imgwrap" id="vimg" hidden><img id="vimgel" alt=""></div>
+</div>
+
+<script>
+const D = {"proto": [{"id": "v5", "dir": "v5-topdown", "name": "2D 탑다운 오피스", "items": [{"ver": "5.5.3", "name": "탕비실 간격", "desc": "탕비실 테이블 두 줄의 양옆 간격을 넓혀(왼쪽 38칸 · 오른쪽 44.5칸) 의자 8개가 모두 52px씩 떨어짐. 모두 앉아도 캐릭터끼리 안 겹침", "html": "prototypes/v5-topdown/v5.5.3.html", "img": "prototypes/v5-topdown/v5.5.3.png"}, {"ver": "5.5.2", "name": "캐비닛 시계", "desc": "왼쪽 캐비닛을 왼쪽 벽에 붙이고(1~10칸), 시계는 캐비닛과 창문 사이 가운데로 여백 넉넉히. 오른쪽 캐비닛은 가운데 벽까지 빈틈없이 늘림(마지막 칸은 1타일 외문)", "html": "prototypes/v5-topdown/v5.5.2.html", "img": "prototypes/v5-topdown/v5.5.2.png"}, {"ver": "5.5.1", "name": "탕비실 정리", "desc": "탕비실·회의실 회색 이름표 삭제(문 앞 표지판만), 탕비실 테이블·의자 전체를 오른쪽으로 1칸", "html": "prototypes/v5-topdown/v5.5.1.html", "img": "prototypes/v5-topdown/v5.5.1.png"}, {"ver": "5.5.0", "name": "앉기 순서", "desc": "내 이름표를 머리 위로. 내 자리 책상 앞쪽에서도 E로 앉기(일어나면 앉기 전 자리로). 캐릭터·책상을 앞뒤(y) 순서로 그려서 다른 캐릭터 뒤로 지나가면 그 캐릭터가 앞에. 회의실 의자(4개씩)·탕비실 의자 크게. 탕비실 정수기를 맨 왼쪽으로(정수기 · 조리대 · 냉장고). 앉았을 때 책상이 하체를 조금 더 가림", "html": "prototypes/v5-topdown/v5.5.0.html", "img": "prototypes/v5-topdown/v5.5.0.png"}, {"ver": "5.4.0", "name": "벽원복 의자", "desc": "사무실 쪽은 다시 벽(탕비실·회의실 사이만 유리벽), 문 앞 매트 빼고 '탕비실 →'·'회의실 →' 표지판만. 탕비실 테이블 지그재그, 조리대 한 칸 빼고 맨 오른쪽에 긴 스탠드 정수기, 냉장고 좁게. 회의실 TV 크게. 사무실 의자는 예전 픽셀 의자(어두운 남색)로 책상 뒤에, 캐릭터는 그 의자에 앉고(엔진 의자·키보드 안 그림) 책상이 하체를 가림. 걸을 때 좌우 방향 반대로", "html": "prototypes/v5-topdown/v5.4.0.html", "img": "prototypes/v5-topdown/v5.4.0.png"}, {"ver": "5.3.0", "name": "유리벽 탕비실", "desc": "사무실↔탕비실·회의실, 탕비실↔회의실을 유리벽(허리 벽+유리)으로 구분. 입구 두 곳에 색 매트·진한 문틀·'탕비실 →'·'회의실 →' 표지판. 탕비실: 물통형 정수기 빼고 조리대 오른쪽 끝에 슬림 직수형 정수기, 둥근 테이블 4개(2x2 같은 간격), 흰 의자 8개(모두 앉기 가능). 회의실: 테이블 세로 줄임, TV는 스탠드형", "html": "prototypes/v5-topdown/v5.3.0.html", "img": "prototypes/v5-topdown/v5.3.0.png"}, {"ver": "5.2.0", "name": "v3캐릭터", "desc": "팀원 12명을 노션 팀원 캐릭터 v3.0.0(새 그림 + 11가지 모션 엔진)으로 교체. 자리에서는 상태별 원활·보통·바쁨 모션(의자·키보드 포함), 걸을 때 걷기, 서 있을 때 숨쉬기. 캐릭터는 앉아 있을 때도 지나갈 때도 가구·이름표보다 위에 그림. 빈 자리는 v3 의자. v3 엔진·데이터는 팀원캐릭터/_v3/ (노션 v3.0.0 모션 HTML에서 가져옴)", "html": "prototypes/v5-topdown/v5.2.0.html", "img": "prototypes/v5-topdown/v5.2.0.png"}, {"ver": "5.1.0", "name": "탑다운 정리", "desc": "나무 바닥 빼고 회색 카페트 질감(체크 없음), 라운지·프린터·화분 정리(정수기 옆·오른쪽 아래만 남김), 사무실 오른쪽 창문 2개 → 캐비닛(2칸 단위로 안 잘리게), 시계 키우고 캐비닛~창문 사이로, 모니터 뒷모습, 클릭 이동 없앰(클릭은 상태 보기), WASD·E를 한글 입력 상태에서도 되게, 좌우 방향 반대로, 내 캐릭터가 이름표 위에 보이게, 정수기·화분 못 지나가게, 탕비실 의자·회의실 위쪽 의자에 E로 앉기, 팀원 목록 접기", "html": "prototypes/v5-topdown/v5.1.0.html", "img": "prototypes/v5-topdown/v5.1.0.png"}, {"ver": "5.0.0", "name": "탑다운 오피스", "desc": "새 방향. 아이소메트릭 대신 위에서 내려다보는 2D 타일 맵. 내 캐릭터(서영)로 방향키·WASD·바닥 클릭 이동, 내 자리에서 E로 앉기. 사무실(나무 바닥 + 책상 구역 카페트, 3줄 x 4자리) · 탕비실 · 회의실 · 라운지, 창밖 구름, 벽 디지털 시계. 팀원 가까이 가면 말풍선·상태 카드, 오른쪽 팀원 목록 클릭으로 찾아가기, '나' 바꾸기", "html": "prototypes/v5-topdown/v5.0.0.html", "img": "prototypes/v5-topdown/v5.0.0.png"}]}, {"id": "v4", "dir": "v4-office", "name": "실제 사무실", "items": [{"ver": "4.3.3", "name": "모니터중앙", "desc": "모니터를 책상 가운데 쪽으로, 키보드는 캐릭터 손 바로 앞(책상 뒤 끝)", "html": "prototypes/v4-office/v4.3.3.html", "img": "prototypes/v4-office/v4.3.3.png"}, {"ver": "4.3.2", "name": "키보드 캐릭터쪽", "desc": "개인 아이템 자리 원래대로(책상 앞-왼쪽), 키보드는 책상 위에서 캐릭터 가까이", "html": "prototypes/v4-office/v4.3.2.html", "img": "prototypes/v4-office/v4.3.2.png"}, {"ver": "4.3.1", "name": "키보드 모니터앞", "desc": "키보드를 모니터 화면 앞(캐릭터와 모니터 사이)으로, 모니터는 책상 앞쪽으로 밀어 키보드가 보이게", "html": "prototypes/v4-office/v4.3.1.html", "img": "prototypes/v4-office/v4.3.1.png"}, {"ver": "4.3.0", "name": "새 키보드옆", "desc": "책상 키보드를 모니터 왼쪽 옆에 나란히(같은 각도) 놓아 보이게, 하늘에 날아다니는 새 무리 추가", "html": "prototypes/v4-office/v4.3.0.html", "img": "prototypes/v4-office/v4.3.0.png"}, {"ver": "4.2.1", "name": "키보드위치", "desc": "캐릭터 무릎 키보드 빼고 손 타이핑 모션만, 책상 키보드는 모니터 쪽으로", "html": "prototypes/v4-office/v4.2.1.html", "img": "prototypes/v4-office/v4.2.1.png"}, {"ver": "4.2.0", "name": "놀이방제거 구름", "desc": "놀이방(라운지) 없앰, 구름을 크기 제각각으로 겹친 무리로 촘촘하게", "html": "prototypes/v4-office/v4.2.0.html", "img": "prototypes/v4-office/v4.2.0.png"}, {"ver": "4.1.0", "name": "휴게공간분리", "desc": "탕비실·회의실·라운지를 사무실과 벽으로 분리(문 3개, 사이는 허리 벽+유리), 옥상 테라스·실외기 없앰, 구름을 납작한 층구름으로 바꾸고 사무실과 안 겹치게", "html": "prototypes/v4-office/v4.1.0.html", "img": "prototypes/v4-office/v4.1.0.png"}, {"ver": "4.0.0", "name": "실제사무실", "desc": "실제 사무실처럼: 짙은 회색 캐비닛 벽(가운데 책 진열 칸), 회색 털 카페트, 하얀 책상·서랍, 하얀 블라인드 창, 옥상+구름 바깥, 벽으로 분리한 탕비실, 디지털 시계(현재 시각). 캐릭터는 팀원 캐릭터 최신 버전", "html": "prototypes/v4-office/v4.0.0.html", "img": "prototypes/v4-office/v4.0.0.png"}]}, {"id": "v3", "dir": "v3-round", "name": "동글 동물 오피스", "items": [{"ver": "3.1.1-a", "name": "책상타이핑 데모", "desc": "시안: 책상 한 자리에 토끼·판다 v1.2.1 타이핑 적용 (캐릭터·상태·키보드 바꿔 보기)", "html": "prototypes/v3-round/v3.1.1-a.html", "img": null}, {"ver": "3.1.0", "name": "책상 중앙정렬", "desc": "책상 재배치: 와이드 모니터 1대(30°), 캐릭터·키보드·모니터 가운데 정렬", "html": "prototypes/v3-round/v3.1.0.html", "img": null}, {"ver": "3.0.0", "name": "동글동물", "desc": "시안 D 확정. 동글 동물 오피스를 기준 버전으로", "html": "prototypes/v3-round/v3.0.0.html", "img": null}]}, {"id": "v2", "dir": "v2-animal", "name": "동물 오피스", "items": [{"ver": "2.1.1-c", "name": "옷입은동물", "desc": "시안 C: 2.5등신 옷 입은 동물", "html": "prototypes/v2-animal/v2.1.1-c.html", "img": null}, {"ver": "2.1.1-b", "name": "동물모자", "desc": "시안 B: 2등신, 동물 후드 쓴 꼬마", "html": "prototypes/v2-animal/v2.1.1-b.html", "img": null}, {"ver": "2.1.1-a", "name": "음식친구", "desc": "시안 A: 굵은 외곽선 음식 친구", "html": "prototypes/v2-animal/v2.1.1-a.html", "img": null}, {"ver": "2.0.0-b", "name": "동물 시안B", "desc": "비교 시안: 1.1.0 동물 캐릭터 + 듀얼 모니터", "html": "prototypes/v2-animal/v2.0.0-b.html", "img": null}, {"ver": "2.0.0", "name": "동물", "desc": "사람 → 옷 입은 동물, 뒷모습 없이 모두 화면 쪽 (채택)", "html": "prototypes/v2-animal/v2.0.0.html", "img": null}]}, {"id": "v1", "dir": "v1-office", "name": "오피스", "items": [{"ver": "1.2.0", "name": "고퀄", "desc": "레퍼런스 스타일로 새로 그림. 긴 책상 + 듀얼 모니터, 의자에 앉은 사람", "html": "prototypes/v1-office/v1.2.0.html", "img": null}, {"ver": "1.1.0", "name": "전체화면 확대", "desc": "전체 화면 맵 + 확대·축소·드래그, 2배 해상도 디테일", "html": "prototypes/v1-office/v1.1.0.html", "img": null}, {"ver": "1.0.0", "name": "오피스", "desc": "새 방향. 팀 전체가 한 사무실에 있는 아이소메트릭 도트 미니맵", "html": "prototypes/v1-office/v1.0.0.html", "img": null}]}, {"id": "v0", "dir": "v0-status", "name": "상태판", "items": [{"ver": "0.4.0", "name": "탭 할당량 랭킹", "desc": "탭(상태/할당량/랭킹), 할당량 달리기, 시상대, 배분 추천, 오늘의 한마디", "html": "prototypes/v0-status/v0.4.0.html", "img": null}, {"ver": "0.3.0", "name": "책상 창문", "desc": "창밖 하늘, 말풍선 문구 설정, \"상태: n시간 전 수정\"", "html": "prototypes/v0-status/v0.3.0.html", "img": null}, {"ver": "0.2.0", "name": "책상 타이핑", "desc": "책상에서 타이핑하는 손 속도로 상태 표현, 휴일 상태 추가", "html": "prototypes/v0-status/v0.2.0.html", "img": null}, {"ver": "0.1.0", "name": "달리기", "desc": "첫 프로토타입. 잔디 위를 걷고 뛰는 속도로 상태 표현 (원활/중간/바쁨)", "html": "prototypes/v0-status/v0.1.0.html", "img": null}]}], "chars": [{"id": "gs", "en": "gwangsik", "name": "광식", "role": "팀장", "animal": "캥거루", "acc": "동글이 안경", "notion": "https://app.notion.com/p/10cd81d05c00833685fe010cedeef5dd", "v3img": "characters/v3-motion/img/gwangsik.png", "versions": [{"ver": "1.1.0", "label": "캥거루", "html": "characters/gwangsik/gwangsik_kangaroo_v1.1.0.html", "img": "characters/gwangsik/gwangsik_kangaroo_v1.1.0.png", "desc": "진중한 쌍꺼풀 눈매의 캥거루 팀장, 뾰족 귀와 굵은 꼬리"}, {"ver": "1.0.0", "label": "캥거루", "html": "characters/gwangsik/gwangsik_kangaroo_v1.0.0.html", "img": "characters/gwangsik/gwangsik_kangaroo_v1.0.0.png", "desc": ""}], "cands": []}, {"id": "ne", "en": "noeul", "name": "노을", "role": "", "animal": "가젤", "acc": "-", "notion": "https://app.notion.com/p/30dd81d05c0082f4952b017b8f39cb1e", "v3img": "characters/v3-motion/img/noeul.png", "versions": [{"ver": "2.0.0", "label": "가젤", "html": "characters/noeul/noeul_gazelle_v2.0.0.html", "img": "characters/noeul/noeul_gazelle_v2.0.0.png", "desc": "2안: 길게 솟은 뿔과 긴 속눈썹, 우아하고 날렵한 가젤"}, {"ver": "1.0.0", "label": "가젤", "html": "characters/noeul/noeul_gazelle_v1.0.0.html", "img": "characters/noeul/noeul_gazelle_v1.0.0.png", "desc": "날렵한 뿔의 가젤"}], "cands": []}, {"id": "sy", "en": "seoyoung", "name": "서영", "role": "", "animal": "나무늘보", "acc": "동글이 안경 · 초록 크로스백", "notion": "https://app.notion.com/p/5cbd81d05c008217887001b81bbd48a6", "v3img": "characters/v3-motion/img/seoyoung.png", "versions": [{"ver": "1.1.0", "label": "나무늘보", "html": "characters/seoyoung/seoyoung_sloth_v1.1.0.html", "img": "characters/seoyoung/seoyoung_sloth_v1.1.0.png", "desc": "눈가 무늬·부스스한 머리·긴 발톱 나무늘보, 동글 금테 안경"}, {"ver": "1.0.0", "label": "나무늘보", "html": "characters/seoyoung/seoyoung_sloth_v1.0.0.html", "img": "characters/seoyoung/seoyoung_sloth_v1.0.0.png", "desc": ""}], "cands": []}, {"id": "wo", "en": "woong", "name": "웅", "role": "", "animal": "비버", "acc": "모자", "notion": "https://app.notion.com/p/9d3d81d05c0082fcaa198148e0658a29", "v3img": "characters/v3-motion/img/woong.png", "versions": [{"ver": "2.0.0", "label": "비버", "html": "characters/woong/woong_beaver_v2.0.0.html", "img": "characters/woong/woong_beaver_v2.0.0.png", "desc": "2안: 납작 꼬리·큰 앞니·통통 볼 비버"}, {"ver": "1.0.0", "label": "비버", "html": "characters/woong/woong_beaver_v1.0.0.html", "img": "characters/woong/woong_beaver_v1.0.0.png", "desc": "앞니가 귀여운 비버, 모자"}], "cands": []}, {"id": "sg", "en": "solgil", "name": "솔길", "role": "", "animal": "꽃사슴", "acc": "-", "notion": "https://app.notion.com/p/428d81d05c0081229208d23e49546c95", "v3img": "characters/v3-motion/img/solgil.png", "versions": [{"ver": "2.2.1", "label": "사슴", "html": "characters/solgil/solgil_deer_v2.2.1.html", "img": "characters/solgil/solgil_deer_v2.2.1.png", "desc": "촉촉 눈을 얼굴에 맞게 작게(4x4), 하얀 점·꽃 꽂은 꽃사슴"}, {"ver": "2.2.0", "label": "사슴", "html": "characters/solgil/solgil_deer_v2.2.0.html", "img": "characters/solgil/solgil_deer_v2.2.0.png", "desc": "흰자 없는 촉촉 눈(반짝이는 왼쪽 위, 아래쪽 보랏빛 반사), 하얀 점·꽃 꽂은 꽃사슴"}, {"ver": "2.1.0", "label": "사슴", "html": "characters/solgil/solgil_deer_v2.1.0.html", "img": "characters/solgil/solgil_deer_v2.1.0.png", "desc": "흰자 없는 까만 동글 눈(반짝이 하나), 하얀 점·꽃 꽂은 꽃사슴"}, {"ver": "2.0.0", "label": "사슴", "html": "characters/solgil/solgil_deer_v2.0.0.html", "img": "characters/solgil/solgil_deer_v2.0.0.png", "desc": "2안: 밝은 털에 하얀 점, 큰 귀에 꽃 꽂은 꽃사슴"}, {"ver": "1.0.0", "label": "사슴", "html": "characters/solgil/solgil_deer_v1.0.0.html", "img": "characters/solgil/solgil_deer_v1.0.0.png", "desc": ""}], "cands": [{"name": "눈후보", "img": "characters/solgil/candidates/eyes.png"}]}, {"id": "ym", "en": "yumin", "name": "유민", "role": "", "animal": "여우", "acc": "-", "notion": "https://app.notion.com/p/428d81d05c00818f9e46f3d0034d38a7", "v3img": "characters/v3-motion/img/yumin.png", "versions": [{"ver": "1.3.1", "label": "여우", "html": "characters/yumin/yumin_fox_v1.3.1.html", "img": "characters/yumin/yumin_fox_v1.3.1.png", "desc": "바깥이 높고 안쪽이 낮은 가는 사선 눈(\\\\ /), 옆으로 뾰족한 주둥이 + 한쪽 입꼬리, 얍삽한 여우"}, {"ver": "1.3.0", "label": "여우", "html": "characters/yumin/yumin_fox_v1.3.0.html", "img": "characters/yumin/yumin_fox_v1.3.0.png", "desc": "기운 눈꺼풀 아래 안쪽에 까만 눈동자(꾸미는 듯한 눈빛), 옆으로 뾰족한 주둥이 + 한쪽 입꼬리, 얍삽한 여우"}, {"ver": "1.2.0", "label": "여우", "html": "characters/yumin/yumin_fox_v1.2.0.html", "img": "characters/yumin/yumin_fox_v1.2.0.png", "desc": "눈썹 없이 \\ \\ 모양으로 기운 가는 곁눈질 눈, 옆으로 뾰족한 주둥이 + 까만 코끝, 한쪽 입꼬리, 얍삽한 여우"}, {"ver": "1.1.0", "label": "여우", "html": "characters/yumin/yumin_fox_v1.1.0.html", "img": "characters/yumin/yumin_fox_v1.1.0.png", "desc": "헤드폰 낀 여우, 사나운 눈매"}, {"ver": "1.0.0", "label": "여우", "html": "characters/yumin/yumin_fox_v1.0.0.html", "img": "characters/yumin/yumin_fox_v1.0.0.png", "desc": ""}], "cands": [{"name": "눈후보", "img": "characters/yumin/candidates/eyes.png"}, {"name": "눈후보 2", "img": "characters/yumin/candidates/eyes-2.png"}, {"name": "비교 v1.1 v1.2", "img": "characters/yumin/candidates/compare_v1.1-v1.2.png"}]}, {"id": "ks", "en": "gwonsu", "name": "권수", "role": "", "animal": "거북이", "acc": "동글이 안경", "notion": "https://app.notion.com/p/428d81d05c0081d38556e0651f5a65c2", "v3img": "characters/v3-motion/img/gwonsu.png", "versions": [{"ver": "1.2.0", "label": "거북이", "html": "characters/gwonsu/gwonsu_turtle_v1.2.0.html", "img": "characters/gwonsu/gwonsu_turtle_v1.2.0.png", "desc": "반짝 점눈, 어두운 초록 점 콧구멍, 넓고 완만한 미소, 입과 안 겹치게 낮춘 노란 배딱지 거북이"}, {"ver": "1.1.0", "label": "거북이", "html": "characters/gwonsu/gwonsu_turtle_v1.1.0.html", "img": "characters/gwonsu/gwonsu_turtle_v1.1.0.png", "desc": "반달 눈웃음 거북이, 콧구멍과 넓은 미소, 노란 배딱지"}, {"ver": "1.0.0", "label": "거북이", "html": "characters/gwonsu/gwonsu_turtle_v1.0.0.html", "img": "characters/gwonsu/gwonsu_turtle_v1.0.0.png", "desc": ""}], "cands": [{"name": "눈후보", "img": "characters/gwonsu/candidates/eyes.png"}, {"name": "눈후보 2", "img": "characters/gwonsu/candidates/eyes-2.png"}, {"name": "눈후보 3", "img": "characters/gwonsu/candidates/eyes-3.png"}]}, {"id": "so", "en": "soyeon", "name": "소연", "role": "", "animal": "오리", "acc": "-", "notion": "https://app.notion.com/p/428d81d05c00813a8f5af87c6a1206d7", "v3img": "characters/v3-motion/img/soyeon.png", "versions": [{"ver": "1.0.0", "label": "병아리", "html": "characters/soyeon/soyeon_chick_v1.0.0.html", "img": "characters/soyeon/soyeon_chick_v1.0.0.png", "desc": ""}, {"ver": "1.0.0", "label": "오리", "html": "characters/soyeon/soyeon_duck_v1.0.0.html", "img": "characters/soyeon/soyeon_duck_v1.0.0.png", "desc": "올리브빛 오리, 동글 큰 눈에 넓은 부리"}], "cands": []}, {"id": "si", "en": "siyeon", "name": "시연", "role": "", "animal": "기니피그", "acc": "동글이 안경", "notion": "https://app.notion.com/p/428d81d05c00818cb1b1e91b5bc536f9", "v3img": "characters/v3-motion/img/siyeon.png", "versions": [{"ver": "1.2.0", "label": "기니피그", "html": "characters/siyeon/siyeon_guineapig_v1.2.0.html", "img": "characters/siyeon/siyeon_guineapig_v1.2.0.png", "desc": "기니피그 (후보 1), 갈색 아몬드 눈 + 위로 길게 올라간 눈꼬리"}, {"ver": "1.2.0", "label": "페럿", "html": "characters/siyeon/siyeon_ferret_v1.2.0.html", "img": "characters/siyeon/siyeon_ferret_v1.2.0.png", "desc": "페럿 (후보 2), 갈색 아몬드 눈 + 위로 길게 올라간 눈꼬리"}, {"ver": "1.1.0", "label": "기니피그", "html": "characters/siyeon/siyeon_guineapig_v1.1.0.html", "img": "characters/siyeon/siyeon_guineapig_v1.1.0.png", "desc": "기니피그 (후보 1), 위로 올라간 가는 눈매"}, {"ver": "1.1.0", "label": "페럿", "html": "characters/siyeon/siyeon_ferret_v1.1.0.html", "img": "characters/siyeon/siyeon_ferret_v1.1.0.png", "desc": "페럿 (후보 2), 위로 올라간 가는 눈매"}, {"ver": "1.0.0", "label": "기니피그", "html": "characters/siyeon/siyeon_guineapig_v1.0.0.html", "img": "characters/siyeon/siyeon_guineapig_v1.0.0.png", "desc": ""}, {"ver": "1.0.0", "label": "페럿", "html": "characters/siyeon/siyeon_ferret_v1.0.0.html", "img": "characters/siyeon/siyeon_ferret_v1.0.0.png", "desc": ""}], "cands": [{"name": "눈매후보", "img": "characters/siyeon/candidates/eye-shape.png"}, {"name": "눈후보 2", "img": "characters/siyeon/candidates/eyes-2.png"}, {"name": "눈후보 3", "img": "characters/siyeon/candidates/eyes-3.png"}]}, {"id": "hj", "en": "hwajin", "name": "화진", "role": "", "animal": "고양이", "acc": "동글이 안경 · 회색 헤드셋", "notion": "https://app.notion.com/p/428d81d05c00818fb9b0cbb7382709a8", "v3img": "characters/v3-motion/img/hwajin.png", "versions": [{"ver": "2.1.1", "label": "고양이", "html": "characters/hwajin/hwajin_cat_v2.1.1.html", "img": "characters/hwajin/hwajin_cat_v2.1.1.png", "desc": "잎을 머리에 얹고 귀 간격을 벌림, 가는 꼬리로 덩치 줄임, 오른쪽 위 옅은 점 3개, 고양이"}, {"ver": "2.1.0", "label": "고양이", "html": "characters/hwajin/hwajin_cat_v2.1.0.html", "img": "characters/hwajin/hwajin_cat_v2.1.0.png", "desc": "머리 위에 초록 잎, 작아진 귀, 오른쪽 위 하얀 점 3개만, 꼬리 고양이"}, {"ver": "2.0.0", "label": "고양이", "html": "characters/hwajin/hwajin_cat_v2.0.0.html", "img": "characters/hwajin/hwajin_cat_v2.0.0.png", "desc": "큰 뾰족 귀·주근깨 무늬·꼬리 고양이"}, {"ver": "1.0.0", "label": "고양이", "html": "characters/hwajin/hwajin_cat_v1.0.0.html", "img": "characters/hwajin/hwajin_cat_v1.0.0.png", "desc": ""}], "cands": [{"name": "비교 v2.0 v2.1", "img": "characters/hwajin/candidates/compare_v2.0-v2.1.png"}, {"name": "비교 v2.1.0 v2.1.1", "img": "characters/hwajin/candidates/compare_v2.1.0-v2.1.1.png"}]}, {"id": "mj", "en": "mijin", "name": "미진", "role": "", "animal": "까치", "acc": "베레모 · 파란 목도리", "notion": "https://app.notion.com/p/428d81d05c0081999a36e3dee661a539", "v3img": "characters/v3-motion/img/mijin.png", "versions": [{"ver": "2.1.2", "label": "까치", "html": "characters/mijin/mijin_magpie_v2.1.2.html", "img": "characters/mijin/mijin_magpie_v2.1.2.png", "desc": "동글 흰눈, 빨간 연지곤지, 한 칸 올린 작은 금테 안경, 중간 크기 까만 부리 까치"}, {"ver": "2.1.1", "label": "까치", "html": "characters/mijin/mijin_magpie_v2.1.1.html", "img": "characters/mijin/mijin_magpie_v2.1.1.png", "desc": "동글 흰눈, 빨간 연지곤지, 작은 금테 안경, 더 크고 길게 뺀 까만 부리 까치"}, {"ver": "2.1.0", "label": "까치", "html": "characters/mijin/mijin_magpie_v2.1.0.html", "img": "characters/mijin/mijin_magpie_v2.1.0.png", "desc": "동글 흰눈, 볼에 빨간 연지곤지, 부리에 걸친 작은 금테 안경, 또렷한 까만 부리 까치"}, {"ver": "2.0.0", "label": "까치", "html": "characters/mijin/mijin_magpie_v2.0.0.html", "img": "characters/mijin/mijin_magpie_v2.0.0.png", "desc": "까만 머리·흰 가슴·파란 날개, 긴 꼬리 까치"}, {"ver": "1.0.0", "label": "까치", "html": "characters/mijin/mijin_magpie_v1.0.0.html", "img": "characters/mijin/mijin_magpie_v1.0.0.png", "desc": ""}], "cands": [{"name": "후보", "img": "characters/mijin/candidates/design.png"}, {"name": "후보 2", "img": "characters/mijin/candidates/design-2.png"}]}, {"id": "hr", "en": "hyerim", "name": "혜림", "role": "", "animal": "코카 스패니얼", "acc": "분홍 리본", "notion": "https://app.notion.com/p/428d81d05c00813c9b9cddc4e76fa1ad", "v3img": "characters/v3-motion/img/hyerim.png", "versions": [{"ver": "1.2.0", "label": "코카스패니얼", "html": "characters/hyerim/hyerim_spaniel_v1.2.0.html", "img": "characters/hyerim/hyerim_spaniel_v1.2.0.png", "desc": "얼굴 중간부터 살짝 꼬불한 펌 귀, 얼굴은 안 가리는 코카 스패니얼, 목도리"}, {"ver": "1.1.0", "label": "코카스패니얼", "html": "characters/hyerim/hyerim_spaniel_v1.1.0.html", "img": "characters/hyerim/hyerim_spaniel_v1.1.0.png", "desc": ""}, {"ver": "1.0.0", "label": "코카스패니얼", "html": "characters/hyerim/hyerim_spaniel_v1.0.0.html", "img": "characters/hyerim/hyerim_spaniel_v1.0.0.png", "desc": ""}], "cands": []}], "extras": [{"name": "너구리", "ver": "1.0.0", "html": "characters/extra/raccoon_v1.0.0.html", "img": "characters/extra/raccoon_v1.0.0.png"}, {"name": "수달", "ver": "1.0.0", "html": "characters/extra/otter_v1.0.0.html", "img": "characters/extra/otter_v1.0.0.png"}, {"name": "오리", "ver": "1.0.0", "html": "characters/extra/duck_v1.0.0.html", "img": "characters/extra/duck_v1.0.0.png"}], "assets": [{"title": "캐릭터 · 동물", "desc": "동물마다 폴더가 있고, 타입(털색·눈)별 모션 HTML이 들어 있어요. 타입 버튼을 누르면 7가지 모션이 움직이는 페이지가 열려요.", "items": [{"name": "강아지", "versions": [{"ver": "1.1.0", "img": "assets/animals/dog/dog_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/dog/dog_v1.0.0.png"}], "types": [{"name": "검은강아지", "ver": "1.0.0", "html": "assets/animals/dog/black-dog_v1.0.0.html"}, {"name": "누렁이", "ver": "1.0.0", "html": "assets/animals/dog/yellow-dog_v1.0.0.html"}, {"name": "초코강아지", "ver": "1.0.0", "html": "assets/animals/dog/choco-dog_v1.0.0.html"}]}, {"name": "고양이", "versions": [{"ver": "1.1.0", "img": "assets/animals/cat/cat_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/cat/cat_v1.0.0.png"}], "types": [{"name": "검은고양이", "ver": "1.0.0", "html": "assets/animals/cat/black-cat_v1.0.0.html"}, {"name": "날카로운고양이", "ver": "1.0.0", "html": "assets/animals/cat/sharp-cat_v1.0.0.html"}, {"name": "치즈고양이", "ver": "1.0.0", "html": "assets/animals/cat/cheese-cat_v1.0.0.html"}, {"name": "흰고양이", "ver": "1.0.0", "html": "assets/animals/cat/white-cat_v1.0.0.html"}]}, {"name": "곰", "versions": [{"ver": "1.1.0", "img": "assets/animals/bear/bear_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/bear/bear_v1.0.0.png"}], "types": [{"name": "갈색곰", "ver": "1.0.0", "html": "assets/animals/bear/brown-bear_v1.0.0.html"}, {"name": "반달곰", "ver": "1.0.0", "html": "assets/animals/bear/moon-bear_v1.0.0.html"}, {"name": "북극곰", "ver": "1.0.0", "html": "assets/animals/bear/polar-bear_v1.0.0.html"}]}, {"name": "닭", "versions": [{"ver": "1.1.0", "img": "assets/animals/hen/hen_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/hen/hen_v1.0.0.png"}], "types": [{"name": "갈색닭", "ver": "1.0.0", "html": "assets/animals/hen/brown-hen_v1.0.0.html"}, {"name": "흰닭", "ver": "1.0.0", "html": "assets/animals/hen/white-hen_v1.0.0.html"}]}, {"name": "병아리", "versions": [{"ver": "1.1.0", "img": "assets/animals/chick/chick_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/chick/chick_v1.0.0.png"}], "types": [{"name": "노랑병아리", "ver": "1.0.0", "html": "assets/animals/chick/yellow-chick_v1.0.0.html"}, {"name": "졸린병아리", "ver": "1.0.0", "html": "assets/animals/chick/sleepy-chick_v1.0.0.html"}]}, {"name": "여우", "versions": [{"ver": "1.1.0", "img": "assets/animals/fox/fox_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/fox/fox_v1.0.0.png"}], "types": [{"name": "날카로운여우", "ver": "1.0.0", "html": "assets/animals/fox/sharp-fox_v1.0.0.html"}, {"name": "북극여우", "ver": "1.0.0", "html": "assets/animals/fox/arctic-fox_v1.0.0.html"}, {"name": "붉은여우", "ver": "1.0.0", "html": "assets/animals/fox/red-fox_v1.0.0.html"}]}, {"name": "코알라", "versions": [{"ver": "1.1.0", "img": "assets/animals/koala/koala_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/koala/koala_v1.0.0.png"}], "types": [{"name": "졸린코알라", "ver": "1.0.0", "html": "assets/animals/koala/sleepy-koala_v1.0.0.html"}, {"name": "회색코알라", "ver": "1.0.0", "html": "assets/animals/koala/gray-koala_v1.0.0.html"}]}, {"name": "토끼", "versions": [{"ver": "1.1.0", "img": "assets/animals/rabbit/rabbit_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/rabbit/rabbit_v1.0.0.png"}], "types": [{"name": "갈색토끼", "ver": "1.0.0", "html": "assets/animals/rabbit/brown-rabbit_v1.0.0.html"}, {"name": "검은토끼", "ver": "1.0.0", "html": "assets/animals/rabbit/black-rabbit_v1.0.0.html"}, {"name": "흰토끼", "ver": "1.0.0", "html": "assets/animals/rabbit/white-rabbit_v1.0.0.html"}]}, {"name": "판다", "versions": [{"ver": "1.1.0", "img": "assets/animals/panda/panda_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/panda/panda_v1.0.0.png"}], "types": [{"name": "기본판다", "ver": "1.0.0", "html": "assets/animals/panda/basic-panda_v1.0.0.html"}, {"name": "졸린판다", "ver": "1.0.0", "html": "assets/animals/panda/sleepy-panda_v1.0.0.html"}]}, {"name": "햄스터", "versions": [{"ver": "1.1.0", "img": "assets/animals/hamster/hamster_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/animals/hamster/hamster_v1.0.0.png"}], "types": [{"name": "골든햄스터", "ver": "1.0.0", "html": "assets/animals/hamster/golden-hamster_v1.0.0.html"}, {"name": "흰햄스터", "ver": "1.0.0", "html": "assets/animals/hamster/white-hamster_v1.0.0.html"}]}]}, {"title": "캐릭터 · 음식", "desc": "음식 친구 12종 (시안 A). v1.1.0부터 모션 시트(앉기·타이핑).", "items": [{"name": "달걀", "versions": [{"ver": "1.1.0", "img": "assets/food/egg_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/egg_v1.0.0.png"}], "types": []}, {"name": "당근", "versions": [{"ver": "1.1.0", "img": "assets/food/carrot_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/carrot_v1.0.0.png"}], "types": []}, {"name": "도넛", "versions": [{"ver": "1.1.0", "img": "assets/food/donut_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/donut_v1.0.0.png"}], "types": []}, {"name": "레몬", "versions": [{"ver": "1.1.0", "img": "assets/food/lemon_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/lemon_v1.0.0.png"}], "types": []}, {"name": "마시멜로", "versions": [{"ver": "1.1.0", "img": "assets/food/marshmallow_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/marshmallow_v1.0.0.png"}], "types": []}, {"name": "버섯", "versions": [{"ver": "1.1.0", "img": "assets/food/mushroom_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/mushroom_v1.0.0.png"}], "types": []}, {"name": "베이컨", "versions": [{"ver": "1.1.0", "img": "assets/food/bacon_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/bacon_v1.0.0.png"}], "types": []}, {"name": "사탕", "versions": [{"ver": "1.1.0", "img": "assets/food/candy_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/candy_v1.0.0.png"}], "types": []}, {"name": "셀러리", "versions": [{"ver": "1.1.0", "img": "assets/food/celery_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/celery_v1.0.0.png"}], "types": []}, {"name": "양파", "versions": [{"ver": "1.1.0", "img": "assets/food/onion_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/onion_v1.0.0.png"}], "types": []}, {"name": "우유", "versions": [{"ver": "1.1.0", "img": "assets/food/milk_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/milk_v1.0.0.png"}], "types": []}, {"name": "토스트", "versions": [{"ver": "1.1.0", "img": "assets/food/toast_v1.1.0.png"}, {"ver": "1.0.0", "img": "assets/food/toast_v1.0.0.png"}], "types": []}]}, {"title": "액세서리", "desc": "햄스터에 씌운 착용 예시. 안경 3종, 머리, 목 액세서리.", "items": [{"name": "넥타이", "versions": [{"ver": "1.0.0", "img": "assets/accessories/tie_v1.0.0.png"}], "types": []}, {"name": "리본", "versions": [{"ver": "1.0.0", "img": "assets/accessories/ribbon_v1.0.0.png"}], "types": []}, {"name": "모자", "versions": [{"ver": "1.0.0", "img": "assets/accessories/hat_v1.0.0.png"}], "types": []}, {"name": "목도리", "versions": [{"ver": "1.0.0", "img": "assets/accessories/scarf_v1.0.0.png"}], "types": []}, {"name": "비니", "versions": [{"ver": "1.0.0", "img": "assets/accessories/beanie_v1.0.0.png"}], "types": []}, {"name": "안경 네모뿔테", "versions": [{"ver": "1.0.0", "img": "assets/accessories/glasses-square_v1.0.0.png"}], "types": []}, {"name": "안경 동글금테", "versions": [{"ver": "1.0.0", "img": "assets/accessories/glasses-round-gold_v1.0.0.png"}], "types": []}, {"name": "안경 큰컬러테", "versions": [{"ver": "1.0.0", "img": "assets/accessories/glasses-big-color_v1.0.0.png"}], "types": []}, {"name": "헤드폰", "versions": [{"ver": "1.0.0", "img": "assets/accessories/headphones_v1.0.0.png"}], "types": []}]}, {"title": "데스크 꾸미기", "desc": "책상 위 소품 8종(한 자리 최대 2개) + 책상 세트, 의자.", "items": [{"name": "과자", "versions": [{"ver": "1.0.0", "img": "assets/desk/snack_v1.0.0.png"}], "types": []}, {"name": "선인장", "versions": [{"ver": "1.0.0", "img": "assets/desk/cactus_v1.0.0.png"}], "types": []}, {"name": "스탠드", "versions": [{"ver": "1.0.0", "img": "assets/desk/lamp_v1.0.0.png"}], "types": []}, {"name": "액자", "versions": [{"ver": "1.0.0", "img": "assets/desk/frame_v1.0.0.png"}], "types": []}, {"name": "의자", "versions": [{"ver": "1.0.0", "img": "assets/desk/chair_v1.0.0.png"}], "types": []}, {"name": "책", "versions": [{"ver": "1.0.0", "img": "assets/desk/book_v1.0.0.png"}], "types": []}, {"name": "책상세트", "versions": [{"ver": "1.1.0", "img": "assets/desk/desk-set_v1.1.0.png"}], "types": []}, {"name": "텀블러", "versions": [{"ver": "1.0.0", "img": "assets/desk/tumbler_v1.0.0.png"}], "types": []}, {"name": "피규어", "versions": [{"ver": "1.0.0", "img": "assets/desk/figure_v1.0.0.png"}], "types": []}, {"name": "화분", "versions": [{"ver": "1.0.0", "img": "assets/desk/plant_v1.0.0.png"}], "types": []}]}, {"title": "사무실 고양이", "desc": "사무실을 돌아다니는 고양이. 걷기 시트 v1.1.0.", "items": [{"name": "걷기1", "versions": [{"ver": "1.0.0", "img": "assets/office-cat/walk-1_v1.0.0.png"}], "types": []}, {"name": "걷기2", "versions": [{"ver": "1.0.0", "img": "assets/office-cat/walk-2_v1.0.0.png"}], "types": []}, {"name": "고양이 걷기시트", "versions": [{"ver": "1.1.0", "img": "assets/office-cat/walk-sheet_v1.1.0.png"}], "types": []}]}, {"title": "사무실 소품", "desc": "바닥 화분, 바깥 나무·덤불·가로등·자동차.", "items": [{"name": "가로등", "versions": [{"ver": "1.0.0", "img": "assets/office-props/streetlight_v1.0.0.png"}], "types": []}, {"name": "나무", "versions": [{"ver": "1.0.0", "img": "assets/office-props/tree_v1.0.0.png"}], "types": []}, {"name": "덤불", "versions": [{"ver": "1.0.0", "img": "assets/office-props/bush_v1.0.0.png"}], "types": []}, {"name": "자동차", "versions": [{"ver": "1.0.0", "img": "assets/office-props/car_v1.0.0.png"}], "types": []}, {"name": "작은화분", "versions": [{"ver": "1.0.0", "img": "assets/office-props/plant-small_v1.0.0.png"}], "types": []}, {"name": "큰화분", "versions": [{"ver": "1.0.0", "img": "assets/office-props/plant-big_v1.0.0.png"}], "types": []}]}], "refs": [{"name": "산사 템플 레퍼런스", "kind": "디자인 레퍼런스", "url": "https://sansatemple.com/?room=maru-16"}, {"name": "별천당 레퍼런스", "kind": "디자인 레퍼런스", "url": "https://byeolcheondang-night.ghden6387.chatgpt.site/"}, {"name": "Pixel Game Tycoon", "kind": "게임 레퍼런스", "url": "https://pixel-game-tycoon.pages.dev/"}, {"name": "CodePen 예시", "kind": "도구 예시", "url": "https://codepen.io/editor/grantjenkins/pen/01a1d444-fcb9-7a64-baa2-ce7653b32045"}, {"name": "픽셀 디자인 툴 (Piskel)", "kind": "도구 예시", "url": "https://www.piskelapp.com/"}], "refimgs": [{"name": "맵 레퍼런스", "url": "https://app.notion.com/p/42bd81d05c0080a6aaaad12b93c8512f"}, {"name": "캐릭터 참고 1", "url": "https://app.notion.com/p/586d81d05c008341aa4101f885105cdd"}, {"name": "캐릭터 참고 2", "url": "https://app.notion.com/p/519d81d05c0082278e5201e34b747b62"}, {"name": "캐릭터 참고 3", "url": "https://app.notion.com/p/cf7d81d05c008373bf1d0175a50b9585"}, {"name": "키우는 고양이", "url": "https://app.notion.com/p/b2ad81d05c00822d9dfe811f15ed7577"}, {"name": "키우는 고양이 2", "url": "https://app.notion.com/p/429d81d05c00802fbd09e014f8da1047"}], "motion": "characters/v3-motion/viewer.html", "notionHome": "https://app.notion.com/p/c79d81d05c0083e4b49a8198266c659e"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- 개요 내용 (노션 ST유니버스 페이지 + README) ---------- */
+const OVERVIEW = {
+  purpose: ['팀원들이 동물 캐릭터로 모여 노는 작은 사내 커뮤니티예요. 서로 뭐 하는지 구경하고, 한마디 남기고, 내 캐릭터와 책상을 꾸미는 재미가 목적이에요.',
+            '업무량에 따른 상태 표시는 그대로 가져가요. 바빠 보이는 팀원을 자연스럽게 알아차리는 정도예요.'],
+  basics: ['각자 현재 여유 상태를 원활 · 중간 · 바쁨으로 설정', '상태에 따라 캐릭터나 배지의 표정·속도·색상이 달라지도록 표시'],
+  ideas: [[true,'오늘의 메시지','상태 메시지나 재미있는 응원 문구 표시'],[true,'캐릭터 꾸미기','악세서리·옷 커스텀, 책상 위 피규어, 고양이 키우기'],
+          [true,'팀 화면','사무실 좌석 배치도를 하나의 맵으로, 구성원 특징에 맞는 동물 캐릭터 배치'],
+          [false,'할당량 확인','주간 또는 월간 단위로 일정외 업무 건수 집계'],[false,'랭킹','일정외 업무 건수 순위 표시'],
+          [false,'소통','캐릭터 맵 안에서 채팅 기능 제공'],[false,'이벤트','출석체크, 고양이 밥 주기 등 포인트 모으기'],
+          [false,'커스텀 상점','캐릭터 옷, 악세사리, 책상 꾸미기'],[false,'고양이','사무실에서 키우는 고양이 (배고픔 표시, 쓰다듬기, 밥·물 주기)']],
+  sync: ['엑셀 연동이나 별도 페이지(예: Claude로 만든 페이지) 방식 검토','Notion HTML 임베드로 구현할 수 있는지, 구성원끼리 상태를 수정하면 서로에게도 반영되는지 확인 필요',
+         '개발2팀 일정 시트와 합치는 방향 검토: 같은 API를 사용할 수 있을 것으로 예상','10분 또는 1시간 간격의 갱신보다 실시간 업데이트를 선호'],
+  rules: [['MAJOR (앞자리)','방향이 크게 바뀔 때. 0 상태판 실험 · 1 오피스 미니맵 · 2 동물 오피스(시안 비교) · 3 동글 동물 오피스 · 4 실제 사무실 · 5 2D 탑다운'],
+          ['MINOR (가운데)','기능이나 화면 구성이 늘어날 때'],['PATCH (끝자리)','모양 다듬기, 버그 수정처럼 작은 수정'],['-a / -b …','같은 버전 안에서 나란히 비교하는 시안']],
+  traits: [['광식 (팀장)','캥거루','넥타이','책, 텀블러'],['노을','가젤','','큐브'],['서영','나무늘보','안경 (동글 금테)','메메치, 과자'],['웅','비버','모자','보리차, 폼폼푸린'],
+           ['솔길','사슴','-','선인장'],['유민','여우','헤드폰','짱구'],['권수','거북이','-',''],['소연','오리','','스타벅스 텀블러'],
+           ['시연','기니피그, 페럿','','화분, 액자'],['화진','고양이','안경 (네모 뿔테)','한교동 텀블러'],['미진','까치','-',''],['혜림','강아지 (코카 스패니얼)','목도리','말랑이']]
+};
+
+/* ---------- 메뉴 ---------- */
+const latestProto = D.proto[0].items[0];
+const MENU = [
+  {id:'overview', label:'개요'},
+  {label:'프로토타입', sub:D.proto.map(g => ({id:'proto-'+g.id, b:g.id, label:g.name}))},
+  {label:'팀원 캐릭터', sub:[{id:'chars', label:'전체 보기'}, {id:'motion', label:'v3 모션 보기'}].concat(D.chars.map(c => ({id:'char-'+c.id, label:c.name+' · '+c.animal}))).concat(D.extras && D.extras.length ? [{id:'extras', label:'추가 캐릭터 후보'}] : [])},
+  {label:'에셋', sub:D.assets.map((s,i) => ({id:'asset-'+i, label:s.title}))},
+  {id:'refs', label:'참고 자료'}
+];
+function menuHtml(cur){
+  return MENU.map(m => {
+    if (!m.sub) return `<li><a class="top" href="#${m.id}" ${m.id===cur?'aria-current="page"':''}>${esc(m.label)}</a></li>`;
+    const open = m.sub.some(s => s.id===cur);
+    return `<li><details ${open?'open':''}><summary>${esc(m.label)}</summary><div class="sub">${m.sub.map(s =>
+      `<a href="#${s.id}" ${s.id===cur?'aria-current="page"':''}>${s.b?`<b>${s.b}</b>`:''}${esc(s.label)}</a>`).join('')}</div></details></li>`;
+  }).join('');
+}
+
+/* ---------- 화면들 ---------- */
+const card = (o) => `<button class="card" type="button" data-open="${o.html||''}" data-img="${o.full||''}" data-title="${esc(o.title)}">
+  <div class="thumb ${o.fit?'fit':''}">${o.img?`<img src="${o.img}" alt="${esc(o.title)}" loading="lazy">`:`<span class="ph">${esc(o.ph||'')}</span>`}</div>
+  <div class="meta"><div class="row">${o.ver?`<span class="ver">v${esc(o.ver)}</span>`:''}${o.latest?'<span class="badge">최신</span>':''}</div>
+  <div class="name">${esc(o.name)}</div>${o.desc?`<p class="desc">${esc(o.desc)}</p>`:''}${o.extra||''}</div></button>`;
+
+const VIEWS = {
+  overview(){
+    const nProto = D.proto.reduce((n,g)=>n+g.items.length,0);
+    return `<div class="eyebrow">개요</div><h1>ST유니버스</h1>
+    <p class="lead">팀 사무실 미니맵 프로젝트의 기획, 프로토타입 ${nProto}개 버전, 팀원 캐릭터 ${D.chars.length}명, 에셋을 한곳에 모았어요. 지금 기준 버전은 <b>v${esc(latestProto.ver)}</b>예요.</p>
+    <div class="row"><a class="btn primary" href="#proto-${D.proto[0].id}">최신 프로토타입 보기</a><button class="btn" type="button" data-open="${latestProto.html}" data-title="v${esc(latestProto.ver)} · ${esc(latestProto.name)}">v${esc(latestProto.ver)} 바로 열기</button></div>
+    <div class="cols">
+      <section class="block"><h2>목적</h2>${OVERVIEW.purpose.map(p=>`<p>${esc(p)}</p>`).join('')}</section>
+      <section class="block"><h2>기본 기능</h2><ul>${OVERVIEW.basics.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></section>
+    </div>
+    <section class="block"><h2>확장 아이디어</h2><ul class="checks">${OVERVIEW.ideas.map(([d,t,x])=>`<li class="${d?'done':''}"><span><b>${esc(t)}</b> · ${esc(x)}</span></li>`).join('')}</ul></section>
+    <div class="cols">
+      <section class="block"><h2>연동 및 업데이트 방식</h2><ul>${OVERVIEW.sync.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></section>
+      <section class="block"><h2>버전 규칙</h2><dl class="kv">${OVERVIEW.rules.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
+    </div>
+    <section class="block"><h2>팀원 특징</h2><div class="tbl"><table><thead><tr><th>이름</th><th>동물</th><th>액세서리</th><th>책상 소품</th></tr></thead>
+      <tbody>${OVERVIEW.traits.map(r=>`<tr>${r.map(c=>`<td>${esc(c)||'<span style="color:var(--muted)">-</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p style="color:var(--muted);font-size:13px">추가 캐릭터 후보: 오리, 수달, 너구리</p></section>`;
+  },
+  proto(gid){
+    const g = D.proto.find(x=>x.id===gid) || D.proto[0];
+    return `<div class="eyebrow">프로토타입</div><h1>${g.id} · ${esc(g.name)}</h1>
+    <p class="lead">${g.items.length}개 버전 · 최신 v${esc(g.items[0].ver)}. 카드를 누르면 그 버전을 바로 움직여 볼 수 있어요.</p>
+    <div class="grid">${g.items.map((it,i)=>card({html:it.html, img:it.img, ph:'v'+it.ver, ver:it.ver, latest:i===0, name:it.name, desc:it.desc, title:`v${it.ver} · ${it.name}`})).join('')}</div>`;
+  },
+  chars(){
+    return `<div class="eyebrow">팀원 캐릭터</div><h1>팀원 ${D.chars.length}명</h1>
+    <p class="lead">그림은 최신 v3.0.0이에요. 팀원을 누르면 예전 버전과 디자인 후보를 볼 수 있어요.</p>
+    <div class="row"><a class="btn primary" href="#motion">v3 모션 11가지 보기</a></div>
+    <div class="grid">${D.chars.map(c=>`<a class="card" href="#char-${c.id}">
+      <div class="thumb fit"><img src="${c.v3img}" alt="${esc(c.name)} 캐릭터" loading="lazy"></div>
+      <div class="meta"><div class="row"><span class="ver">v3.0.0</span>${c.role?`<span class="badge">${esc(c.role)}</span>`:''}</div>
+      <div class="name">${esc(c.name)} · ${esc(c.animal)}</div><p class="desc">${esc(c.acc==='-'?'액세서리 없음':c.acc)} · 버전 ${c.versions.length+1}개</p></div></a>`).join('')}</div>`;
+  },
+  motion(){
+    return `<div class="eyebrow">팀원 캐릭터</div><h1>v3 모션 보기</h1>
+    <p class="lead">원활 · 보통 · 바쁨부터 졸기 · 좋아요까지, 팀원 캐릭터 v3.0.0의 11가지 모션이에요. 위쪽에서 팀원을 고르세요.</p>
+    <iframe src="${D.motion}" title="v3 모션" style="width:100%;height:min(1100px,150vh);border:1px solid var(--line);border-radius:12px;background:var(--surface)"></iframe>`;
+  },
+  char(cid){
+    const c = D.chars.find(x=>x.id===cid); if(!c) return VIEWS.chars();
+    return `<div class="eyebrow">팀원 캐릭터</div><h1>${esc(c.name)} · ${esc(c.animal)}</h1>
+    <div class="member"><div class="portrait"><img src="${c.v3img}" alt="${esc(c.name)} v3.0.0"></div>
+      <section class="block"><dl class="kv"><dt>동물</dt><dd>${esc(c.animal)}</dd><dt>액세서리</dt><dd>${esc(c.acc)}</dd>${c.role?`<dt>역할</dt><dd>${esc(c.role)}</dd>`:''}<dt>최신 버전</dt><dd>v3.0.0</dd></dl>
+        <div class="row"><button class="btn primary" type="button" data-open="${D.motion}#${c.id}" data-title="${esc(c.name)} · v3.0.0 모션">v3 모션 보기</button>
+        <a class="btn" href="${c.notion}" target="_blank" rel="noopener">노션 카드</a></div></section></div>
+    <h2>예전 버전</h2>
+    <div class="grid">${c.versions.map(v=>card({html:v.html, img:v.img, fit:true, ph:'v'+v.ver, ver:v.ver, name:v.label.replace(/_/g,' '), desc:v.desc, title:`${c.name} · ${v.label} v${v.ver}`})).join('') || '<p class="lead">저장된 예전 버전이 없어요.</p>'}</div>
+    ${c.cands.length?`<h2>디자인 후보</h2><div class="grid">${c.cands.map(k=>card({full:k.img, img:k.img, fit:true, name:k.name, title:`${c.name} · ${k.name}`})).join('')}</div>`:''}`;
+  },
+  extras(){
+    return `<div class="eyebrow">팀원 캐릭터</div><h1>추가 캐릭터 후보</h1>
+    <p class="lead">새 팀원이나 추가 캐릭터로 쓸 수 있게 만들어 둔 동물이에요. 누르면 모션을 볼 수 있어요.</p>
+    <div class="grid">${(D.extras||[]).map(x=>card({html:x.html, img:x.img, fit:true, ver:x.ver, name:x.name, title:`${x.name} v${x.ver}`})).join('')}</div>`;
+  },
+  asset(i){
+    const s = D.assets[+i] || D.assets[0];
+    return `<div class="eyebrow">에셋</div><h1>${esc(s.title)}</h1><p class="lead">${esc(s.desc)}</p>
+    <div class="grid">${s.items.map(it=>{ const v = it.versions[0];
+      const extra = (it.versions.length>1?`<div class="chips">${it.versions.map(x=>`<span class="chip" role="button" tabindex="0" data-img="${x.img}" data-title="${esc(it.name)} v${x.ver}">v${x.ver}</span>`).join('')}</div>`:'')
+        + (it.types.length?`<div class="chips">${it.types.map(t=>`<span class="chip" role="button" tabindex="0" data-open="${t.html}" data-title="${esc(t.name)} 모션">${esc(t.name)}</span>`).join('')}</div>`:'');
+      return card({full:v.img, img:v.img, fit:true, ver:v.ver, latest:it.versions.length>1, name:it.name, title:`${it.name} v${v.ver}`, extra}); }).join('')}</div>`;
+  },
+  refs(){
+    return `<div class="eyebrow">참고 자료</div><h1>참고 자료</h1>
+    <section class="block"><h2>참고 링크</h2><div class="links">${D.refs.map(r=>`<a href="${r.url}" target="_blank" rel="noopener"><b>${esc(r.name)}</b><span>${esc(r.kind)}</span></a>`).join('')}</div></section>
+    <section class="block"><h2>캐릭터 참고 이미지</h2><p style="color:var(--muted)">원본 이미지는 노션에 있어요. 누르면 노션에서 열려요.</p>
+      <div class="links">${D.refimgs.map(r=>`<a href="${r.url}" target="_blank" rel="noopener"><b>${esc(r.name)}</b><span>노션</span></a>`).join('')}</div></section>
+    <section class="block"><h2>노션 원본</h2><div class="links"><a href="${D.notionHome}" target="_blank" rel="noopener"><b>ST유니버스 노션 페이지</b><span>노션</span></a></div></section>`;
+  }
+};
+
+function route(){
+  const h = location.hash.slice(1) || 'overview';
+  let html;
+  if (h.startsWith('proto-')) html = VIEWS.proto(h.slice(6));
+  else if (h.startsWith('char-')) html = VIEWS.char(h.slice(5));
+  else if (h.startsWith('asset-')) html = VIEWS.asset(h.slice(6));
+  else html = (VIEWS[h] || VIEWS.overview)();
+  $('#view').innerHTML = html;
+  $('#menu').innerHTML = menuHtml(VIEWS[h] || /^(proto|char|asset)-/.test(h) ? h : 'overview');
+  $('#side').classList.remove('open'); $('#mt').setAttribute('aria-expanded','false');
+  window.scrollTo(0,0);
+}
+
+/* ---------- 미리보기 창 ---------- */
+function openViewer(title, html, img){
+  $('#vtitle').textContent = title;
+  $('#vopen').href = html || img;
+  $('#vframe').hidden = !html; $('#vimg').hidden = !!html;
+  if (html) $('#vframe').src = html; else $('#vimgel').src = img;
+  $('#viewer').hidden = false;
+}
+function closeViewer(){ $('#viewer').hidden = true; $('#vframe').src = 'about:blank'; }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-open],[data-img]'); if (!t) return;
+  const html = t.dataset.open, img = t.dataset.img;
+  if (!html && !img) return;
+  e.preventDefault(); e.stopPropagation();
+  openViewer(t.dataset.title || '', html, img);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#viewer').hidden) closeViewer();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('chip')) { e.preventDefault(); e.target.click(); }
+});
+$('#vclose').addEventListener('click', closeViewer);
+$('#mt').addEventListener('click', () => { const o = $('#side').classList.toggle('open'); $('#mt').setAttribute('aria-expanded', o); });
+$('#sidefoot').textContent = '파일 이름은 영문이에요. 한글 이름표는 README.md에 있어요.';
+window.addEventListener('hashchange', route);
+route();
+</script>
