@@ -11,16 +11,17 @@
 :root{
   --bg:#eef0f3; --side:#e4e8ee; --surface:#ffffff; --line:#d6dbe3; --fg:#1f2530; --muted:#5f6876;
   --accent:#3b6fd8; --accent-soft:#e2eafb; --new:#1d8a5b; --shade:rgba(20,24,32,.55);
+  --scroll:#c3cad5; --scroll-hover:#9aa4b3;
   --display:'Jua','IBM Plex Sans KR',system-ui,sans-serif;
   --body:'IBM Plex Sans KR',system-ui,-apple-system,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#15181e; --side:#1a1e25; --surface:#1f232b; --line:#2e3440; --fg:#e7eaf0; --muted:#9aa3b2;
-  --accent:#7fa6f2; --accent-soft:#25314a; --new:#5cc796; --shade:rgba(0,0,0,.72); color-scheme:dark}}
+  --accent:#7fa6f2; --accent-soft:#25314a; --new:#5cc796; --shade:rgba(0,0,0,.72); --scroll:#3a4250; --scroll-hover:#525c6d; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#15181e; --side:#1a1e25; --surface:#1f232b; --line:#2e3440; --fg:#e7eaf0; --muted:#9aa3b2;
-  --accent:#7fa6f2; --accent-soft:#25314a; --new:#5cc796; --shade:rgba(0,0,0,.72); color-scheme:dark}
+  --accent:#7fa6f2; --accent-soft:#25314a; --new:#5cc796; --shade:rgba(0,0,0,.72); --scroll:#3a4250; --scroll-hover:#525c6d; color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0; font-size:14px; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px)}
@@ -75,17 +76,28 @@ th{color:var(--muted); font-weight:600; font-size:12.5px}
 .crumbs a{color:var(--muted); text-decoration:none}
 .crumbs a:hover{color:var(--accent); text-decoration:underline}
 .crumbs [aria-current]{color:var(--fg); font-weight:600}
-.stage{display:flex; flex-direction:column; gap:10px; min-width:0}
-.stage-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 12px}
-.stage-head .hint{color:var(--muted); font-size:13px}
-.stage-head .btn{margin-left:auto}
+.stage{margin:0; display:flex; flex-direction:column; gap:8px; min-width:0}
 .stage iframe{width:100%; height:clamp(420px, 72vh, 800px); border:1px solid var(--line); border-radius:12px; background:#fff; display:block}
+.stage figcaption{font-size:12px; color:var(--muted); text-align:right; font-family:var(--mono)}
+.divider{border:0; border-top:1px solid var(--line); margin:6px 0 0; width:100%}
 @media (max-width: 560px){ .stage iframe{height:62vh} }
+/* 홈: 여백 없이 최신 버전이 본문 전체를 차지 */
+body[data-view="home"] main{padding:0}
+body[data-view="home"] .content{max-width:none; gap:0}
+.homeframe{display:block; width:100%; height:100vh; height:100dvh; border:0; background:#fff}
+@media (max-width: 820px){ .homeframe{height:calc(100dvh - 64px)} }
+/* 스크롤바: 배경은 페이지 색, 손잡이는 얇고 둥글게 */
+*{scrollbar-width:thin; scrollbar-color:var(--scroll) transparent}
+::-webkit-scrollbar{width:10px; height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--scroll); border-radius:999px; border:3px solid transparent; background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--scroll-hover); background-clip:content-box}
+::-webkit-scrollbar-corner{background:transparent}
 .card{all:unset; box-sizing:border-box; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; min-width:0; transition:transform .15s, border-color .15s}
 .card:hover{border-color:var(--accent); transform:translateY(-2px)}
 .card:focus-visible, .menu a:focus-visible, .menu summary:focus-visible, .btn:focus-visible, .chip:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
-.thumb{height:210px; max-width:100%; background:var(--accent-soft); display:grid; place-items:center; overflow:hidden}
-.thumb img{width:100%; height:100%; object-fit:cover; object-position:20% 15%}
+.thumb{position:relative; height:210px; max-width:100%; background:var(--accent-soft); display:grid; place-items:center; overflow:hidden}
+.thumb img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:20% 15%}
 .thumb.fit img{object-fit:contain; padding:8px; box-sizing:border-box; image-rendering:pixelated}
 .thumb .ph{font-family:var(--mono); color:var(--accent); font-size:20px}
 .meta{padding:12px 14px 14px; display:flex; flex-direction:column; gap:4px; min-width:0}
@@ -207,19 +219,14 @@ const card = (o) => `<button class="card" type="button" data-open="${o.html||''}
 const crumbs = (...parts) => `<nav aria-label="현재 위치"><ol class="crumbs"><li><a href="#home">홈</a></li>${parts.map((p,i) =>
   i === parts.length-1 ? `<li><span aria-current="page">${esc(p[0])}</span></li>`
   : p[1] ? `<li><a href="${p[1]}">${esc(p[0])}</a></li>` : `<li>${esc(p[0])}</li>`).join('')}</ol></nav>`;
-/* 바로 움직여 보는 실행 창 */
-const stage = (it, label) => `<section class="stage">
-  <div class="stage-head"><h2>${esc(label)}</h2><span class="hint">맵을 한 번 누른 뒤 방향키·WASD로 움직이고 E로 앉아요</span>
-  <a class="btn" href="${it.html}" target="_blank" rel="noopener">새 탭에서 열기</a></div>
-  <iframe src="${it.html}" title="v${esc(it.ver)} ${esc(it.name)}" loading="lazy"></iframe></section>`;
+/* 바로 움직여 보는 실행 창 + 아래 작은 버전 캡션 */
+const stage = (it) => `<figure class="stage">
+  <iframe src="${it.html}" title="v${esc(it.ver)} ${esc(it.name)}" loading="lazy"></iframe>
+  <figcaption>v${esc(it.ver)} · ${esc(it.name)}</figcaption></figure>`;
 
 const VIEWS = {
   home(){
-    const g = D.proto[0];
-    return `<h1>ST유니버스</h1>
-    <p class="lead">지금 최신 프로토타입은 <b>v${esc(latestProto.ver)} · ${esc(latestProto.name)}</b>이에요. ${esc(latestProto.desc)}</p>
-    ${stage(latestProto, `최신 v${latestProto.ver} 해 보기`)}
-    <div class="row"><a class="btn primary" href="#proto-${g.id}">${g.id} 버전 기록 보기</a><a class="btn" href="#overview">프로젝트 개요</a><a class="btn" href="#chars">팀원 캐릭터</a></div>`;
+    return `<iframe class="homeframe" src="${latestProto.html}" title="최신 프로토타입 v${esc(latestProto.ver)}"></iframe>`;
   },
   overview(){
     const nProto = D.proto.reduce((n,g)=>n+g.items.length,0);
@@ -242,19 +249,19 @@ const VIEWS = {
     const g = D.proto.find(x=>x.id===gid) || D.proto[0];
     const top = g.items[0];
     return `${crumbs(['프로토타입'], [`${g.id} · ${g.name}`])}<h1>${g.id} · ${esc(g.name)}</h1>
-    <p class="lead">${g.items.length}개 버전 · 최신 v${esc(top.ver)} · ${esc(top.name)}</p>
-    ${stage(top, `최신 v${top.ver} 해 보기`)}
+    ${stage(top)}
+    <hr class="divider">
     <h2>모든 버전</h2>
     <div class="grid">${g.items.map((it,i)=>card({html:it.html, img:it.img, ph:'v'+it.ver, ver:it.ver, latest:i===0, name:it.name, desc:it.desc, title:`v${it.ver} · ${it.name}`})).join('')}</div>`;
   },
   chars(){
     return `${crumbs(['팀원 캐릭터'])}<h1>팀원 ${D.chars.length}명</h1>
     <p class="lead">그림은 최신 v3.0.0이에요. 팀원을 누르면 예전 버전과 디자인 후보를 볼 수 있어요.</p>
+    <div class="row"><a class="btn primary" href="#motion">v3 모션 11가지 보기</a></div>
     <div class="grid">${D.chars.map(c=>`<a class="card" href="#char-${c.id}">
       <div class="thumb fit"><img src="${c.v3img}" alt="${esc(c.name)} 캐릭터" loading="lazy"></div>
       <div class="meta"><div class="row"><span class="ver">v3.0.0</span>${c.role?`<span class="badge">${esc(c.role)}</span>`:''}</div>
-      <div class="name">${esc(c.name)} · ${esc(c.animal)}</div><p class="desc">${esc(c.acc==='-'?'액세서리 없음':c.acc)} · 버전 ${c.versions.length+1}개</p></div></a>`).join('')}</div>
-    <div class="row"><a class="btn primary" href="#motion">v3 모션 11가지 보기</a></div>`;
+      <div class="name">${esc(c.name)} · ${esc(c.animal)}</div><p class="desc">${esc(c.acc==='-'?'액세서리 없음':c.acc)} · 버전 ${c.versions.length+1}개</p></div></a>`).join('')}</div>`;
   },
   motion(){
     return `${crumbs(['팀원 캐릭터','#chars'], ['v3 모션 보기'])}<h1>v3 모션 보기</h1>
@@ -301,6 +308,7 @@ function route(){
   else if (h.startsWith('char-')) html = VIEWS.char(h.slice(5));
   else if (h.startsWith('asset-')) html = VIEWS.asset(h.slice(6));
   else html = VIEWS[h]();
+  document.body.dataset.view = h === 'home' ? 'home' : '';
   $('#view').innerHTML = html;
   $('#menu').innerHTML = menuHtml(h);
   $('#side').classList.remove('open'); $('#mt').setAttribute('aria-expanded','false');
